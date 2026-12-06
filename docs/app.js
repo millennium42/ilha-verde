@@ -9,9 +9,9 @@ const reason={served:'Com energia',topology:'Sem caminho',power:'Potência insuf
 const names=Object.fromEntries(assets.map(a=>[a.id,a.name]));
 const sources=[['pv','Solar'],['bess','Bateria']];
 const steps=[
- {tab:'Caminho',load:'lab',title:'Por que o laboratório apagou?',text:'A alimentação do Setor Técnico está aberta. A energia não chega ao laboratório.',metric:'Sem caminho',label:'LABORATÓRIO',tip:'Ramal aberto'},
- {tab:'Potência',load:'shop',title:'Por que a oficina não liga?',text:'Tem caminho. A refrigeração e as comunicações usam parte da potência antes da oficina.',label:'POTÊNCIA DISPONÍVEL PARA A OFICINA'},
- {tab:'Autonomia',load:'cold',title:'Quanto tempo a ilha aguenta?',text:'Compare a duração com 4 kWh e com 2 kWh, sem mudar a potência do inversor.',label:'AUTONOMIA DAS CARGAS CRÍTICAS'},
+ {tab:'Caminho',load:'lab',title:'Por que o laboratório apagou?',text:'O laboratório perdeu o caminho até as fontes porque a chave que alimenta o Setor Técnico está aberta.',metric:'Sem caminho',label:'LABORATÓRIO',tip:'Ramal aberto'},
+ {tab:'Potência',load:'shop',title:'Por que a oficina não liga?',text:'O caminho existe. Depois de atender a refrigeração e as comunicações, sobra só 1 kW. A oficina precisa de 4 kW.',label:'POTÊNCIA DISPONÍVEL PARA A OFICINA'},
+ {tab:'Autonomia',load:'cold',title:'Quanto tempo a ilha aguenta?',text:'As cargas críticas somam 2 kW. Teste com metade da energia na bateria e veja quanto tempo elas ficam ligadas.',label:'AUTONOMIA DAS CARGAS CRÍTICAS'},
 ];
 const mobile=matchMedia('(max-width: 690px)');
 let zone='center',view=null,drag=null;

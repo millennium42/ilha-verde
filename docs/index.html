@@ -30,7 +30,7 @@
       <div class="zoom-controls"><button id="zoomOut" type="button" aria-label="Afastar zoom">−</button><button id="zoomIn" type="button" aria-label="Aproximar zoom">+</button><button id="fitMap" type="button">Ver tudo</button></div>
     </div>
     <svg id="network" role="group" tabindex="-1" aria-labelledby="svg-title"></svg>
-    <div class="map-key" aria-hidden="true"><span>Escolha um setor para ver as cargas e operar as chaves de perto.</span><span>SEM CONEXÃO REAL</span></div>
+    <div class="map-key" aria-hidden="true"><span>Escolha um setor. Toque na chave pra abrir ou fechar o ramal.</span><span>SEM CONEXÃO REAL</span></div>
   </div>
   <p id="switchAnnouncement" class="sr-only" role="status"></p>
   <p id="status" role="status">Carregando a simulação…</p>
@@ -103,7 +103,7 @@
 </dialog>
 <dialog id="classDialog" aria-labelledby="classTitle">
   <div class="dialog-head"><div><p class="kicker">ROTEIROS DE AULA</p><h2 id="classTitle">Preveja, teste e explique</h2></div><form method="dialog"><button type="submit" autofocus aria-label="Fechar aulas">Fechar</button></form></div>
-  <p>Escolha uma atividade. Antes de tocar nas chaves, anote o que você acha que vai acontecer. Depois, confira no mapa e em <strong>Ver evidência</strong>.</p>
+  <p>Escolha uma atividade e anote sua previsão. Faça o teste no mapa e confira o resultado em <strong>Ver evidência</strong>.</p>
   <div class="lesson-picker" id="lessonPicker"></div>
   <button type="button" id="methodFromClass">Entenda o modelo e seus limites</button>
 </dialog>
@@ -144,6 +144,6 @@
   <div class="dialog-head"><div><p class="kicker">AJUSTES DA SIMULAÇÃO</p><h2 id="assetTitle"></h2></div><form method="dialog"><button type="submit" autofocus>Fechar</button></form></div>
   <div id="assetBody"></div>
 </dialog>
-<script type="module" src="app.js?v=9"></script>
+<script type="module" src="app.js?v=10"></script>
 </body>
 </html>

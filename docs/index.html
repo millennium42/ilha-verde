@@ -3,53 +3,61 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="theme-color" content="#f5f5ee">
+  <meta name="theme-color" content="#0b201f">
   <title>Ilha Verde · Microrrede simulada</title>
   <meta name="description" content="Simule uma falta de energia e descubra o que a microrrede pode manter ligado.">
-  <link rel="stylesheet" href="style.css?v=3">
+  <link rel="stylesheet" href="style.css?v=4">
 </head>
-<body>
-<a class="skip" href="#laboratorio">Pular para a simulação</a>
-<header class="head">
-  <div class="frame top">
-    <a class="brand" href="./"><span aria-hidden="true">IV</span> Ilha Verde</a>
-    <nav aria-label="Links do projeto"><a href="https://github.com/millennium42/ilha-verde">GitHub</a><a href="guide.html" lang="en" aria-label="English judge guide">EN ›</a></nav>
-  </div>
+<body class="map-app">
+<a class="skip" href="#network">Pular para o mapa</a>
+<header class="map-header">
+  <a class="map-brand" href="./"><span aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 18l5-9 3 5 4-8 6 12H3Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg></span>Ilha Verde</a>
+  <nav aria-label="Menu da simulação">
+    <button type="button" data-mode="guided" aria-current="true">Guia</button>
+    <button type="button" data-mode="explore" aria-haspopup="dialog">Cenários</button>
+    <button type="button" data-dialog="methodDialog" aria-haspopup="dialog">Sobre</button>
+  </nav>
 </header>
-<main class="frame">
-  <header class="intro">
-    <p class="kicker">LABORATÓRIO DE RESILIÊNCIA</p>
-    <h1>Quando a rede cai,<br>o que fica ligado?</h1>
-    <p>A rede externa parou. Descubra o que a energia solar e as baterias conseguem manter ligado e por quanto tempo.</p>
-    <span class="chip">Simulação fictícia</span>
-  </header>
-  <section id="laboratorio" aria-label="Simulação de falta de energia">
-    <nav class="menu" aria-label="Seções da demo">
-      <button type="button" data-mode="guided" aria-current="true" aria-controls="guided">Passo a passo</button>
-      <button type="button" data-mode="explore" aria-controls="explore">Explorar</button>
-      <button type="button" data-mode="method" aria-controls="metodo">Como funciona</button>
-    </nav>
-    <p id="status" role="status">Carregando a simulação…</p>
-
-    <section id="guided" aria-labelledby="stepTitle" hidden>
-      <nav class="steps" aria-label="Passos da simulação"></nav>
-      <div class="story" id="story">
-        <div class="story-body">
-          <p class="kicker" id="stepLabel"></p>
-          <h2 id="stepTitle" tabindex="-1"></h2>
-          <p id="stepText"></p>
-          <button type="button" id="packAction" hidden></button>
-        </div>
-        <div class="impact" aria-live="polite">
-          <span id="metricLabel"></span><strong id="metric"></strong><p id="metricText"></p>
-        </div>
+<main class="map-layout" id="laboratorio">
+  <div class="map-stage" id="results" hidden>
+    <div class="map-topline">
+      <div><h1>Mapa da ilha</h1><p>Simulação fictícia <span aria-hidden="true">·</span> <span id="phase">Primeiros 15 min</span></p></div>
+      <button type="button" class="map-legend" data-dialog="legendDialog" aria-haspopup="dialog">Legenda</button>
+    </div>
+    <svg id="network" role="group" tabindex="-1" aria-labelledby="svg-title"></svg>
+    <div class="map-key" aria-hidden="true"><span>Selecione uma carga no mapa</span><span>SEM CONEXÃO REAL</span></div>
+  </div>
+  <p id="status" role="status">Carregando a simulação…</p>
+  <noscript><p>Ative o JavaScript para usar o mapa. O <a href="guide.html">guia</a> funciona sem JavaScript.</p></noscript>
+  <section id="guided" class="map-dock" aria-labelledby="stepTitle" hidden>
+    <nav class="steps" aria-label="Passos da simulação"></nav>
+    <div class="story" id="story">
+      <div class="story-body">
+        <p class="kicker" id="stepLabel"></p><h2 id="stepTitle" tabindex="-1"></h2><p id="stepText"></p>
       </div>
-      <div class="step-actions"><button type="button" id="back" hidden>‹ Anterior</button><button type="button" id="next" class="primary">Próximo ›</button></div>
-    </section>
-
-    <section id="explore" aria-label="Simulação livre" hidden>
+      <div class="impact" aria-live="polite"><span id="metricLabel"></span><strong id="metric"></strong><p id="metricText"></p></div>
+    </div>
+    <div class="map-actions">
+      <button type="button" class="map-link" data-dialog="detailDialog" aria-haspopup="dialog">Ver evidência</button>
+      <button type="button" id="back" hidden aria-label="Passo anterior">‹</button>
+      <button type="button" id="next" class="primary">Próximo ›</button>
+      <button type="button" id="packAction" class="primary" hidden></button>
+    </div>
+  </section>
+  <section class="map-dock" id="inspect" aria-label="Carga selecionada" hidden>
+    <p class="kicker" id="scenarioName"></p>
+    <div id="route" role="status"></div>
+    <div class="map-actions">
+      <button type="button" data-dialog="statsDialog" aria-haspopup="dialog">Cargas e energia</button>
+      <button type="button" class="primary" data-dialog="detailDialog" aria-haspopup="dialog">Ver evidência</button>
+    </div>
+  </section>
+</main>
+<dialog id="scenarioDialog" aria-labelledby="scenarioTitle">
+  <div class="dialog-head"><div><p class="kicker">EXPLORAÇÃO LIVRE</p><h2 id="scenarioTitle">Escolha o cenário</h2></div><form method="dialog"><button type="submit" autofocus aria-label="Fechar cenários">Fechar</button></form></div>
+    <section id="explore" aria-label="Simulação livre">
       <div class="panel controls">
-        <h2>Mude a situação</h2>
+
         <label for="cases">Cenário</label><select id="cases"></select>
         <p id="caseDesc"></p>
         <details class="submenu">
@@ -66,19 +74,11 @@
       </div>
     </section>
 
-    <div id="results" hidden>
-      <section class="panel diagram" aria-labelledby="diagram-title">
-        <div class="section-head">
-          <div><p class="kicker">PRIMEIROS 15 MIN</p><h2 id="diagram-title">Mapa da energia</h2></div>
-          <button class="quiet" type="button" data-dialog="legendDialog">Como ler o mapa</button>
-        </div>
-        <p id="hint" class="muted">Escolha uma carga no mapa ou na lista para ver o que aconteceu.</p>
-        <div class="svg-scroll"><svg id="network" viewBox="0 0 755 395" role="group" aria-labelledby="svg-title"></svg></div>
-        <div class="route-summary">
-          <div id="route" role="status"></div>
-          <button class="quiet" type="button" data-dialog="detailDialog">Ver evidência ›</button>
-        </div>
-      </section>
+
+  <form method="dialog"><button class="primary" type="submit">Ver no mapa</button></form>
+</dialog>
+<dialog id="statsDialog" aria-labelledby="statsTitle">
+  <div class="dialog-head"><h2 id="statsTitle">Cargas e energia</h2><form method="dialog"><button type="submit" autofocus>Fechar</button></form></div>
       <div class="submenus">
         <details class="submenu panel">
           <summary>Cargas nos primeiros 15 minutos</summary><div id="loads"></div>
@@ -90,11 +90,10 @@
           <div class="ticks" aria-hidden="true"><span>0 h</span><span>2 h</span><span>4 h</span><span>6 h</span><span>8 h</span></div>
         </details>
       </div>
-    </div>
 
-    <section class="panel method" id="metodo" aria-labelledby="methodTitle" hidden>
-      <p class="kicker">POR TRÁS DA DEMO</p>
-      <h2 id="methodTitle">Como a ilha decide o que ligar</h2>
+</dialog>
+<dialog id="methodDialog" aria-labelledby="methodTitle">
+  <div class="dialog-head"><div><p class="kicker">MICRORREDE SOLAR + BATERIA</p><h2 id="methodTitle">Como a ilha decide o que ligar</h2></div><form method="dialog"><button type="submit" autofocus>Fechar</button></form></div>
       <ol>
         <li><strong>Há caminho?</strong> O Relate consulta o grafo e ignora ligações abertas.</li>
         <li><strong>Dá para ligar agora?</strong> O simulador usa solar e bateria por prioridade, sem passar da potência do inversor.</li>
@@ -102,13 +101,10 @@
       </ol>
       <p class="muted">É um cenário fictício, não um sistema de comando. Não simula tensão, perdas, estabilidade, proteções nem transientes.</p>
       <a href="guide.html" lang="en">Technical guide for judges ›</a>
-      <button class="quiet" type="button" data-dialog="unitsDialog">Entenda kW e kWh</button>
-    </section>
-    <noscript><p>Ative o JavaScript para usar a simulação. O <a href="guide.html">guia</a> funciona sem JavaScript.</p></noscript>
-  </section>
-</main>
-<footer class="frame foot"><span>Ilha Verde · Demonstração para o Relate</span><a href="guide.html" lang="en">Judge guide ›</a></footer>
 
+
+  <p class="map-meta"><a href="guide.html" lang="en">English judge guide</a> · <a href="https://github.com/millennium42/ilha-verde">GitHub</a></p>
+</dialog>
 <dialog id="legendDialog" aria-labelledby="legendTitle">
   <div class="dialog-head"><div><p class="kicker">MAPA DA ENERGIA</p><h2 id="legendTitle">O que cada linha mostra</h2></div><form method="dialog"><button type="submit" aria-label="Fechar legenda" autofocus>Fechar</button></form></div>
   <p>O destaque se refere à carga selecionada, nos primeiros 15 minutos.</p>
@@ -123,6 +119,6 @@
   <p><strong>kW mede quanto dá para alimentar de uma vez.</strong> Uma oficina de 4 kW não liga se só resta 1 kW no inversor.</p>
   <p><strong>kWh mede a reserva de energia.</strong> Sem sol, uma bateria com 4 kWh úteis sustenta cargas de 2 kW por 2 horas neste modelo.</p>
 </dialog>
-<script type="module" src="app.js?v=3"></script>
+<script type="module" src="app.js?v=4"></script>
 </body>
 </html>

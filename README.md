@@ -6,12 +6,12 @@ Ilha Verde is an interactive, synthetic solar + battery microgrid demonstrator. 
 
 ## Judge walkthrough (60 seconds)
 
-1. **Passo a passo → Caminho** (Path): the simulated laboratory feeder is open, so Relate returns no path from either local source.
+1. **Guia → Caminho** (Path): the simulated laboratory feeder is open, so Relate returns no path from either local source.
 2. **Potência** (Power): the workshop is reachable but needs 4 kW; only 1 kW remains in the inverter after the critical loads.
 3. **Autonomia** (Autonomy): the critical loads start at **2 h**. Click **Reservar mais 1 pack** (reserve one more pack). That takes the energy budget from 4 to 2 kWh and the autonomy from **2 h to 1 h**.
-4. Optional: **Explorar → Falta durante o dia → Refrigeração → Ver evidência**. Both sources have a route, but in the first 15 minutes solar delivers 1.5 kW and the battery delivers 0 kW to refrigeration.
+4. Optional: **Cenários → Falta durante o dia → Ver no mapa → Ver evidência**. Both sources have a route, but in the first 15 minutes solar delivers 1.5 kW and the battery delivers 0 kW to refrigeration.
 
-The main menu separates the guided walkthrough, free exploration, and method. Energy settings, the load list, and the battery timeline expand on demand; map legend and Relate evidence use native dialogs. Transitions take 160–240 ms and explain what changed without blocking input; they are disabled under reduced motion. Design references: [Material Design duration and easing](https://m1.material.io/motion/duration-easing.html), [W3C modal dialog pattern](https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/).
+The interactive map is the main screen. A bottom bar shows one guided decision at a time. The top menu opens scenarios and methodology in native dialogs; the map legend, evidence, and optional load/energy breakdown are also on demand. Transitions take 160–240 ms and explain what changed without blocking input; they are disabled under reduced motion. Design references: [Material Design duration and easing](https://m1.material.io/motion/duration-easing.html), [W3C modal dialog pattern](https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/).
 
 ## Run & inspect
 

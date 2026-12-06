@@ -25,9 +25,13 @@ The interactive map is the main screen. A bottom bar shows one guided decision a
 
 Choose **Cenários → Resgate por outra rede**. Open **Chaves** and close **Saúde → Comunitária**, then **Comunitária → Setor Técnico**. The lab regains power through both networks while the primary technical feed stays open. The individual lab branch must remain closed. The diagram highlights the shortest available path per source when that source delivers power; the connections are directed routing options, not AC line flow.
 
+## Expanded island
+
+There are 47 nodes and 52 links: the original core plus Vila Norte, Zona Rural, Porto Leste, Bairro Sul and Campus. The district selector, drag-to-pan, zoom and complete overview make the same map navigable on phones and desktops. Try **Aula → 4. Reconecte um distrito inteiro** to restore the port via Vila Norte without turning on its primary feeder.
+
 ## Classroom use
 
-Open **Aula** for three resettable activities. Students predict first, try the switch or setting, then inspect the graph evidence and reveal the expected answer. The slides or projector only need the public link; participants can repeat the activity without signing in.
+Open **Aula** for four resettable activities. Students predict first, try the switch or setting, then inspect the graph evidence and reveal the expected answer. The slides or projector only need the public link; participants can repeat the activity without signing in.
 
 ## Run & inspect
 
@@ -45,7 +49,7 @@ python -m pip install relate-db==1.5.0
 python tools/store.py verify
 ```
 
-Expected: 17 assets, 18 links, lab isolated and workshop reachable in the initial preset, with a verified alternative route through the health and community networks. Run `python tools/store.py build` to regenerate the store from the same fixture. Requires Node and Python 3.9+ for this optional native check.
+Expected: 47 assets, 52 links, lab isolated and workshop reachable in the initial preset, with a verified alternative route through the health and community networks. Run `python tools/store.py build` to regenerate the store from the same fixture. Requires Node and Python 3.9+ for this optional native check.
 
 ## Scope and disclosure
 

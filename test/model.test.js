@@ -103,3 +103,11 @@ test('an open equipment feeder blocks even the alternate network and a disabled 
  assert.ok(manual.routes.bess.includes('civic'));
  assert.deepEqual(manual.delivered,{pv:0,bess:0});
 });
+
+test('new districts are real graph assets and the port can recover through Vila Norte',()=>{
+ const cfg=scenarios.expanded;
+ assert.equal(at(simulate(db,cfg),'dock').reason,'topology');
+ const transferred=at(simulate(db,{...cfg,openLines:cfg.openLines.filter(x=>x!=='tie-north-coast')}),'dock');
+ assert.equal(transferred.reason,'served');
+ assert.deepEqual(transferred.routes.pv,['pv','bus','north','coast','dock']);
+});

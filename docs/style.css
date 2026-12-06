@@ -283,3 +283,23 @@ dialog p{font-size:.93rem;color:var(--muted)}
 .lesson-panel p{margin:0 0 6px}
 .lesson-panel details{margin-bottom:8px}
 @media(max-width:420px){.map-dock .map-actions{flex-wrap:wrap}.map-dock #resetLesson{margin-right:auto}}
+.camera-bar{position:absolute;z-index:2;left:clamp(12px,3vw,42px);bottom:29px;display:flex;gap:6px}
+.camera-bar select,.camera-bar button{background:#132e28;border-color:#527166;color:var(--map-ink);font-size:.83rem;min-height:42px}
+.camera-bar select{max-width:165px}
+.zoom-controls{display:flex;gap:4px}
+.zoom-controls button{min-width:41px}
+.camera-bar button:hover:not(:disabled){background:#284337;color:var(--lime)}
+.map-stage #network{touch-action:none;cursor:grab;height:clamp(460px,calc(100svh - 235px),880px)}
+.map-stage #network.moving{cursor:grabbing}
+.district-ground{fill:#224638;stroke:#8ca97b;stroke-width:2}
+.district-contour{fill:none;stroke:#54775b}
+.map-stage .district-name{font:750 21px system-ui;letter-spacing:1.5px;fill:#e0efc8}
+.map-stage .district-data{font:650 11px var(--mono);letter-spacing:1px;fill:#b4c6a5}
+@media(max-width:690px){
+ .camera-bar{position:relative;bottom:auto;left:auto;flex-wrap:wrap;margin:8px 10px 0}
+ .map-stage #network{height:clamp(375px,68svh,660px)}
+ .map-stage .district-name{font-size:17px}
+}
+.district-jump{cursor:pointer}
+.district-hit{fill:transparent}
+.district-jump:is(:focus-visible,:hover) .district-hit{fill:#3d654f;stroke:#c3e9ae;stroke-width:1}

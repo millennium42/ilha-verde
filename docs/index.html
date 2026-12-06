@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#0b201f">
   <title>Ilha Verde · Microrrede simulada</title>
   <meta name="description" content="Simule uma falta de energia e descubra o que a microrrede pode manter ligado.">
-  <link rel="stylesheet" href="style.css?v=7">
+  <link rel="stylesheet" href="style.css?v=8">
 </head>
 <body class="map-app">
 <a class="skip" href="#network">Pular para o mapa</a>
@@ -21,11 +21,15 @@
 <main class="map-layout" id="laboratorio">
   <div class="map-stage" id="results" hidden>
     <div class="map-topline">
-      <div><h1>Mapa da ilha</h1><p>Simulação fictícia <span aria-hidden="true">·</span> <span id="phase">Primeiros 15 min</span></p></div>
+      <div><h1>Mapa da ilha</h1><p>47 nós · 52 conexões <span aria-hidden="true">·</span> <span id="phase">Primeiros 15 min</span></p></div>
       <div class="map-tools"><button id="openSwitches" class="map-legend" type="button" aria-haspopup="dialog">Chaves</button><button type="button" class="map-legend" data-dialog="legendDialog" aria-haspopup="dialog">Legenda</button></div>
     </div>
+    <div class="camera-bar" aria-label="Navegação do mapa">
+      <label class="sr-only" for="zone">Setor no mapa</label><select id="zone"><option value="all">Ilha inteira</option><option value="center">Área central</option></select>
+      <div class="zoom-controls"><button id="zoomOut" type="button" aria-label="Afastar zoom">−</button><button id="zoomIn" type="button" aria-label="Aproximar zoom">+</button><button id="fitMap" type="button">Ver tudo</button></div>
+    </div>
     <svg id="network" role="group" tabindex="-1" aria-labelledby="svg-title"></svg>
-    <div class="map-key" aria-hidden="true"><span>Toque nas chaves desenhadas nas linhas para abrir ou fechar os ramais.</span><span>SEM CONEXÃO REAL</span></div>
+    <div class="map-key" aria-hidden="true"><span>Arraste o mapa, escolha um setor ou toque nas chaves das linhas.</span><span>SEM CONEXÃO REAL</span></div>
   </div>
   <p id="switchAnnouncement" class="sr-only" role="status"></p>
   <p id="status" role="status">Carregando a simulação…</p>
@@ -68,7 +72,7 @@
           <summary>Ajustar bateria e inversor</summary>
           <div class="adjust">
             <div><label for="capacity">Capacidade útil da bateria <output id="capacityVal" for="capacity"></output></label><input id="capacity" type="range" min="0" max="16" step="0.5" value="4"></div>
-            <div><label for="inverter">Potência máxima da bateria</label><select id="inverter"><option value="1">1 kW</option><option value="2">2 kW</option><option value="3" selected>3 kW</option><option value="4">4 kW</option><option value="6">6 kW</option></select></div>
+            <div><label for="inverter">Potência máxima da bateria</label><select id="inverter"><option value="1">1 kW</option><option value="2">2 kW</option><option value="3" selected>3 kW</option><option value="4">4 kW</option><option value="6">6 kW</option><option value="8">8 kW</option></select></div>
           </div>
         </details>
       </div>
@@ -139,6 +143,6 @@
   <div class="dialog-head"><div><p class="kicker">AJUSTES DA SIMULAÇÃO</p><h2 id="assetTitle"></h2></div><form method="dialog"><button type="submit" autofocus>Fechar</button></form></div>
   <div id="assetBody"></div>
 </dialog>
-<script type="module" src="app.js?v=7"></script>
+<script type="module" src="app.js?v=8"></script>
 </body>
 </html>

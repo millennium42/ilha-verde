@@ -29,6 +29,8 @@ def verify():
         assert any(r["source"]=="bess" and r["load"]=="shop" for r in routes)
         alternate = list(with_read.execute(QUERY, {"open":["utility", "lab-branch", "civic-feed"]}))
         assert any(r["source"]=="bess" and r["load"]=="lab" and list(r["path"])==["bess","bus","health","civic","tech","lab"] for r in alternate)
+        port = list(with_read.execute(QUERY, {"open":["utility", "feed-coast"]}))
+        assert any(r["source"]=="pv" and r["load"]=="dock" and list(r["path"])==["pv","bus","north","coast","dock"] for r in port)
         print(f"{count} assets · {len(edges)} links · isolation and connected-load cases verified")
     finally:
         with_read.close()

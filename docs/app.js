@@ -1,6 +1,7 @@
-import {assets,lines,scenarios,branchFor,branchNames} from './grid.js?v=7';
-import {createGridGraph} from './graph.js?v=7';
-import {simulate,HORIZON,openConnections} from './sim.js?v=7';
+import {assets,lines,scenarios,branchFor,branchNames} from './grid.js?v=8';
+import {createGridGraph} from './graph.js?v=8';
+import {simulate,HORIZON,openConnections} from './sim.js?v=8';
+import {area,atlas,zoomView,constrain} from './camera.js?v=8';
 const $=id=>document.getElementById(id),fmt=n=>n.toLocaleString('pt-BR',{maximumFractionDigits:2});
 const e=(tag,t,cls)=>{const n=document.createElement(tag);if(t!==undefined)n.textContent=t;if(cls)n.className=cls;return n;};
 const s=(tag,attrs)=>{const n=document.createElementNS('http://www.w3.org/2000/svg',tag);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,v);return n;};
@@ -13,11 +14,53 @@ const steps=[
  {tab:'Autonomia',load:'cold',title:'Quanto tempo a ilha aguenta?',text:'Compare a duração com 4 kWh e com 2 kWh, sem mudar a potência do inversor.',label:'AUTONOMIA DAS CARGAS CRÍTICAS'},
 ];
 const mobile=matchMedia('(max-width: 690px)');
+let zone=mobile.matches?'center':'all',view=null,drag=null;
+const world=()=>area('all',mobile.matches);
+function setView(){
+ $('network').setAttribute('viewBox',(view??area(zone,mobile.matches)).join(' '));
+ $('zone').value=zone;
+}
+function go(zoneId){
+ zone=zoneId;view=null;setView();
+}
+function zoom(factor){
+ view=zoomView(view??area(zone,mobile.matches),factor,world());setView();
+}
+function setCamera(){
+ const svg=$('network');
+ for(const d of atlas(false))$('zone').append(Object.assign(e('option',d.name),{value:d.id}));
+ $('zone').onchange=()=>go($('zone').value);
+ $('zoomIn').onclick=()=>zoom(.8);$('zoomOut').onclick=()=>zoom(1.25);
+ $('fitMap').onclick=()=>go('all');
+ svg.addEventListener('pointerdown',ev=>{
+  if(ev.button!==0||ev.target.closest('[role="button"]'))return;
+  const start=view??area(zone,mobile.matches),bounds=svg.getBoundingClientRect();
+  drag={id:ev.pointerId,x:ev.clientX,y:ev.clientY,start,scale:Math.min(bounds.width/start[2],bounds.height/start[3])};
+  svg.setPointerCapture(ev.pointerId);svg.classList.add('moving');
+ });
+ svg.addEventListener('pointermove',ev=>{
+  if(!drag||drag.id!==ev.pointerId||!drag.scale)return;
+  const [x,y,w,h]=drag.start;
+  view=constrain([x-(ev.clientX-drag.x)/drag.scale,y-(ev.clientY-drag.y)/drag.scale,w,h],world());setView();
+ });
+ for(const type of ['pointerup','pointercancel','lostpointercapture'])svg.addEventListener(type,ev=>{
+  if(drag?.id===ev.pointerId){drag=null;svg.classList.remove('moving');}
+ });
+ svg.addEventListener('keydown',ev=>{
+  if(ev.target!==svg)return;
+  if(ev.key==='+'||ev.key==='='){ev.preventDefault();zoom(.8);return;}
+  if(ev.key==='-'){ev.preventDefault();zoom(1.25);return;}
+  const delta={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0]}[ev.key];
+  if(delta){ev.preventDefault();const [x,y,w,h]=view??area(zone,mobile.matches);view=constrain([x+delta[0]*w*.12,y+delta[1]*h*.12,w,h],world());setView();}
+ });
+}
+
 const lessons={
  path:{title:'1. Encontre outra rota',id:'reroute',load:'lab',prompt:'A entrada do Setor Técnico está aberta. Feche, no mapa, a interligação Saúde → Comunitária e depois Comunitária → Setor Técnico. Em que momento o laboratório recebe energia?',answer:'Só depois da segunda interligação. O Relate mostra a rota Saúde → Comunitária → Setor Técnico → Laboratório, sem fechar a alimentação principal.'},
  power:{title:'2. Separe caminho de potência',id:'isolated',load:'shop',prompt:'A oficina precisa de 4 kW. Antes de mexer, veja se há caminho. Em Cenários, ajuste o inversor de 3 para 6 kW. O que mudou: o caminho ou o limite de potência?',answer:'O caminho permanece. A 3 kW faltava potência após as cargas prioritárias; a 6 kW de limite, a oficina pode receber 4 kW no intervalo inicial.'},
  autonomy:{title:'3. Calcule a autonomia',id:'isolated',load:'cold',prompt:'Com 4 kWh, sem sol, por quanto tempo duas cargas que somam 2 kW podem operar juntas? Toque na bateria para reduzir para 2 kWh e use a barra de tempo para conferir.',answer:'4 kWh ÷ 2 kW = 2 h; 2 kWh ÷ 2 kW = 1 h. A potência da carga não mudou, só a energia disponível.'},
 };
+lessons.port={title:'4. Reconecte um distrito inteiro',id:'expanded',load:'dock',prompt:'O Porto Leste está sem alimentação principal. Encontre o Porto no mapa e feche a chave de interligação que vem da Vila Norte. O cais volta a receber energia? Confira a rota.',answer:'A interligação Vila Norte → Porto Leste cria outro caminho até o cais sem fechar a alimentação principal. O Relate mostra o percurso e o simulador calcula se a energia disponível basta.'};
 let lesson=null;
 function beginLesson(key){
  lesson=key;
@@ -27,6 +70,7 @@ function beginLesson(key){
  $('lessonLabel').textContent=l.title;$('lessonPrompt').textContent=l.prompt;$('lessonAnswer').textContent=l.answer;
  $('lessonPanel').open=true;$('lessonPanel').querySelector('details').open=false;
  if($('classDialog').open)$('classDialog').close();
+ go(key==='port'?'coast':'center');
  navigate('explore');
 }
 const compact={
@@ -92,7 +136,7 @@ let mode='guided',step=0,capacity=4,chosen='lab',db,last,returnAsset=null;
 let tick=0;
 function preset(id){
  const cfg=scenarios[id];
- return {...cfg,id,openLines:openConnections(cfg).filter(id=>id!=='utility'),disabledLoads:[],load:({evening:'cold',isolated:'lab',daylight:'cold',noReference:'cold',reroute:'lab'})[id]};
+ return {...cfg,id,openLines:openConnections(cfg).filter(id=>id!=='utility'),disabledLoads:[],load:({evening:'cold',isolated:'lab',daylight:'cold',noReference:'cold',reroute:'lab',expanded:'dock'})[id]};
 }
 let free=preset('isolated');
 const stamp=n=>`${Math.floor(n/4)}:${String((n%4)*15).padStart(2,'0')}`;
@@ -151,7 +195,9 @@ function assetModal(id){
    body.append(box);return box;
   };
   controls('Entre redes',Object.entries(branchNames)).open=true;
-  controls('Ramais das cargas',Object.entries(feeder).map(([load,edge])=>[edge,names[load]]));
+  const districtLoads=new Set(atlas(false).flatMap(d=>d.loads.map(([id])=>id)));
+  controls('Ramais da área central',Object.entries(feeder).filter(([id])=>!districtLoads.has(id)).map(([load,edge])=>[edge,names[load]]));
+  for(const d of atlas(false))controls('Ramais · '+d.name,d.loads.map(([load])=>[feeder[load],names[load]]));
  }
  dialog.showModal();
 }
@@ -180,15 +226,32 @@ function setLoad(id,refocus=false){
 }
 function diagram(result,cfg,refocus=false){
  const svg=$('network'),small=mobile.matches,title=s('title',{id:'svg-title'});
- svg.setAttribute('viewBox',small?'0 0 354 630':'0 0 1120 592');
+ setView();
  title.textContent='Mapa elétrico simulado. Acione as chaves nas linhas ou selecione uma carga para inspecionar.';
  svg.replaceChildren(title);
  terrain(svg,small);
+ const districts=atlas(small);
+ const extra=new Map();
+ for(const dist of districts){
+  const [x,y,w,h]=dist.box;
+  const region=s('g',{class:'district','aria-hidden':'true'});
+  region.append(s('rect',{x:x+7,y:y+7,width:w-14,height:h-14,rx:25,class:'district-ground'}));
+  region.append(s('rect',{x:x+18,y:y+18,width:w-36,height:h-36,rx:18,class:'district-contour'}));
+  const titleButton=s('g',{role:'button',tabindex:0,class:'district-jump','aria-label':`Ir para ${dist.name}`,'data-district':dist.id});
+  titleButton.append(s('rect',{x:x+22,y:y+23,width:small?240:295,height:27,rx:6,class:'district-hit'}));
+  svgText(titleButton,dist.name.toUpperCase(),x+32,y+44,'district-name','start');
+  titleButton.addEventListener('click',()=>go(dist.id));
+  titleButton.addEventListener('keydown',ev=>{if(ev.key==='Enter'||ev.key===' '){ev.preventDefault();go(dist.id);}});
+  region.removeAttribute('aria-hidden');region.append(titleButton);
+  svgText(region,`5 CARGAS · ${dist.loads.reduce((n,item)=>n+item[2],0).toLocaleString('pt-BR',{maximumFractionDigits:1})} kW`,x+32,y+62,'district-data','start');
+  svg.append(region);extra.set(dist.id,dist.hub);
+  for(const [id,coord] of dist.loadPoints)extra.set(id,coord);
+ }
  const current=shown(),row=current.rows.find(l=>l.id===chosen);
  const open=new Set(openConnections(cfg));
  $('phase').textContent=`Intervalo ${stamp(mode==='guided'?0:tick)}–${stamp((mode==='guided'?0:tick)+1)}`;
  const switches=[];
- const point=asset=>(small?compact:wide)[asset.id];
+ const point=asset=>(small?compact:wide)[asset.id]??extra.get(asset.id);
  const pathHas=(path,edge)=>path?.some((id,i)=>id===edge.from&&path[i+1]===edge.to);
  for(const line of lines){
   const [ax,ay]=point(assets.find(x=>x.id===line.from)),[bx,by]=point(assets.find(x=>x.id===line.to));
@@ -197,18 +260,22 @@ function diagram(result,cfg,refocus=false){
   const suppliers=routes.filter(([key])=>row.delivered[key]>0);
   const style=off?'open':suppliers.length===2?'supplied-both':suppliers.length===1?`supplied-${suppliers[0][0]}`:routes.length?'available':'';
   const fraction=({'health-feed':.25,'civic-feed':.32,'lab-branch':.39,'clinic-branch':.66,'water-branch':.64,'shelter-branch':.67,'lights-branch':.64,'lab-terminal':.66,'sensors-branch':.64,'comms-branch':.60,'shop-branch':.52,solar:.37,battery:.57,main:.48})[line.id]??.53;
-  const tie=['health-tie','tech-tie'].includes(line.id);
+  const transfer=line.id.startsWith('tie-'),newFeed=line.id.startsWith('feed-');
+  const tie=transfer||['health-tie','tech-tie'].includes(line.id);
   const sector=['health-feed','civic-feed','lab-branch'].includes(line.id);
   // Offset the vertical feeders so parallel paths and alternate ties stay visible.
   const offset=({'health-feed':-31,'civic-feed':-42,'lab-branch':-53})[line.id]??0;
-  const mid=ax+Math.round((bx-ax)*fraction)+(sector?offset:0);
+  const crossing=transfer||newFeed;
+  // Keep inter-district links on a common corridor, entering each hub from its left.
+  const mid=crossing?bx-(small?55:81):ax+Math.round((bx-ax)*fraction)+(sector?offset:0);
   const wireClass='wire '+style+(tie?' tie':'');
   const poly=s('polyline',{points:`${ax},${ay} ${mid},${ay} ${mid},${by} ${bx},${by}`,class:wireClass,'data-edge':line.id});
   svg.append(poly);
   if(lineLabels[line.id]){
-   const sy=(switchY[small?'small':'wide'])[line.id]??by;
-   const sx=tie?mid:sector?mid:Math.min(bx-(small?73:115),Math.max(mid+11,ax+20));
-   switches.push(mapSwitch(line,sx,sy,off,small));
+   const sy=crossing?by+(transfer?35:-35):(switchY[small?'small':'wide'])[line.id]??by;
+   const placedSy=crossing?Math.max(Math.min(ay,by),Math.min(Math.max(ay,by),sy)):sy;
+   const sx=crossing?mid:tie||sector?mid:Math.min(bx-(small?73:115),Math.max(mid+11,ax+20));
+   switches.push(mapSwitch(line,sx,placedSy,off,small));
   }else if(off&&line.id==='utility'){
    svgText(svg,'ABERTO',(ax+bx)/2,by-(small?15:12),'edge-tag');
   }
@@ -313,7 +380,7 @@ function updateTime(){
  diagram(last.result,last.cfg);
 }
 function selectStep(n,focus=false){
- step=n;chosen=steps[n].load;draw();cue($('story'));
+ step=n;chosen=steps[n].load;if(focus)go('center');draw();cue($('story'));
  if(focus)$('stepTitle').focus({preventScroll:true});
 }
 function navigate(to,focus=false){
@@ -361,9 +428,10 @@ try{
  for(const [key,scenario] of Object.entries(scenarios)){
   const opt=e('option',scenario.title);opt.value=key;$('cases').append(opt);
  }
+ setCamera();
  $('cases').onchange=()=>{
   const id=$('cases').value;
-  free=preset(id);tick=0;lesson=null;$('lessonPanel').hidden=true;$('resetLesson').hidden=true;
+  free=preset(id);tick=0;if(id==='expanded')go('coast');else if(id==='reroute')go('center');lesson=null;$('lessonPanel').hidden=true;$('resetLesson').hidden=true;
   chosen=free.load;draw();cue($('network'));
  };
  $('capacity').oninput=()=>{free.capacity=+$('capacity').value;draw();};
@@ -371,6 +439,6 @@ try{
  $('next').onclick=()=>step<steps.length-1?selectStep(step+1,true):navigate('explore',true);
  $('back').onclick=()=>selectStep(step-1,true);
  $('capacityAction').onclick=()=>{capacity=capacity===4?2:4;draw();cue(document.querySelector('.story .impact'));};
- mobile.addEventListener('change',()=>{if(last)diagram(last.result,last.cfg);});
+ mobile.addEventListener('change',()=>{view=null;if(last)diagram(last.result,last.cfg);});
  navigate('guided');$('status').hidden=true;
 }catch(err){$('status').textContent='Não foi possível abrir a simulação: '+err.message;}

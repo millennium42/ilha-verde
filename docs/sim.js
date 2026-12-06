@@ -1,4 +1,4 @@
-import {assets,kw,baselineOpen} from './grid.js?v=7';
+import {assets,kw,baselineOpen} from './grid.js?v=8';
 const loads=assets.filter(a=>a.kind==='load').sort((a,b)=>a.priority-b.priority);
 export const STEP=0.25, HORIZON=8, DEFAULT_CAPACITY=4;
 export function openConnections(cfg){

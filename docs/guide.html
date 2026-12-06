@@ -3,6 +3,6 @@
 <section class="panel method"><h2>Three checks, one minute</h2><ol>
 <li><a href="./">Open the simulator</a> and keep <strong>Ramal isolado</strong> (isolated feeder). Two reserved packs leave 4 kWh. The critical loads last 2 h. Reserve three packs: they last 1 h.</li>
 <li>Click <strong>Laboratório</strong> (laboratory). The graph cannot find a path across the disconnected feeder, even though the load is small.</li>
-<li>Click <strong>Oficina</strong> (workshop). Relate finds a route, but the workshop needs 4 kW and the battery inverter is limited to 3 kW. Different cause, different evidence.</li></ol></section>
+<li>Click <strong>Oficina</strong> (workshop). A route exists, but after critical loads, only 1 kW is left on the 3 kW inverter. The workshop needs 4 kW.</li></ol><p>Optional cross-check: choose <strong>Falta durante o dia → Refrigeração</strong>. Both electrical routes exist, but solar delivers 1.5 kW and the battery delivers 0 kW to refrigeration in the first interval.</p></section>
 <section class="panel method"><h2>Inspect the data</h2><p>Download the <a href="topology.rl" download>native Relate topology</a>. The browser recreates the same graph in Relate WASM, with no account or backend. This is a synthetic, discrete energy model, not an AC power-flow or switching tool.</p></section>
 </main></body></html>

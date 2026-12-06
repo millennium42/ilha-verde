@@ -5,7 +5,7 @@ export function simulate(topology,cfg){
  const budget=(PACKS-cfg.reserve)*PACK_KWH;
  const raw=topology.routes(cfg.labOpen?['utility','lab-branch']:['utility']);
  const paths=new Map(raw.filter(x=>x.source==='bess').map(x=>[x.load,x.path]));
- const solarPaths=new Set(raw.filter(x=>x.source==='pv').map(x=>x.load));
+ const solarPaths=new Map(raw.filter(x=>x.source==='pv').map(x=>[x.load,x.path]));
  let energy=budget;
  const rows=[],timeline=[];
  for(let h=0;h<HORIZON;h+=STEP){
@@ -15,6 +15,9 @@ export function simulate(topology,cfg){
   const active=[];
   const step=loads.map(l=>{
     let reason,path=paths.get(l.id),needBattery=0,pvForLoad=0;
+    const routes={bess:path,pv:solarPaths.get(l.id)};
+    const batteryPowerLeft=Math.max(0,cfg.inverter-batteryUsed);
+    const batteryEnergyLeft=Math.max(0,energy-batteryUsed*STEP);
     if(!path)reason='topology';
     else if(!cfg.forming)reason='reference';
     else {
@@ -26,7 +29,8 @@ export function simulate(topology,cfg){
        reason='served';active.push(l.id);pvUsed+=pvForLoad;batteryUsed+=needBattery;total+=l.kw;
       }
     }
-    return {...l,reason,path,needBattery,pvForLoad};
+    const delivered={pv:reason==='served'?kw(pvForLoad):0,bess:reason==='served'?kw(needBattery):0};
+    return {...l,reason,path,routes,delivered,needBattery,pvForLoad,batteryPowerLeft,batteryEnergyLeft};
   });
   if(h===0)rows.push(...step);
   energy=Math.max(0,energy-batteryUsed*STEP);

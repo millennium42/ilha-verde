@@ -18,7 +18,7 @@ npm start       # http://localhost:8000
 npm test        # Node.js 22+, no npm install required
 ```
 
-The static demo runs entirely in the browser. It vendors the Apache-2.0 Relate WASM 1.5.0 package from npm (see the license in docs/vendor/LICENSE). Relate executes a parameterized graph query so the switching predicate changes the returned source-to-load paths. These paths feed the simulator and are directly highlighted in the diagram. The separate dispatch model uses 15-minute energy accounting and fixed priority, not AC load flow.
+The static demo runs entirely in the browser. It vendors the Apache-2.0 Relate WASM 1.5.0 package from npm (see the license in docs/vendor/LICENSE). Relate executes a parameterized graph query so the switching predicate changes the returned source-to-load paths. These paths feed the simulator. The diagram distinguishes electrically available routes from actual supply in the first 15-minute interval, with solar and battery kW reported per selected load. The separate dispatch model uses 15-minute energy accounting and fixed priority, not AC load flow.
 
 The [persistent native store](docs/topology.rl) uses the same synthetic assets and relations as the browser graph. Inspect it in read-only mode:
 

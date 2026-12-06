@@ -1,6 +1,6 @@
 import {assets,lines,scenarios} from './grid.js';
 import {createGridGraph} from './graph.js';
-import {simulate,HORIZON} from './sim.js';
+import {simulate,HORIZON} from './sim.js?v=2';
 const $=id=>document.getElementById(id),fmt=n=>n.toLocaleString('pt-BR',{maximumFractionDigits:2});
 const e=(tag,t,cls)=>{const n=document.createElement(tag);if(t!==undefined)n.textContent=t;if(cls)n.className=cls;return n;};
 const s=(tag,attrs)=>{const n=document.createElementNS('http://www.w3.org/2000/svg',tag);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,v);return n;};
@@ -9,14 +9,20 @@ const reason={served:'Atendida',topology:'Sem caminho',power:'Limite de potênci
 const names=Object.fromEntries(assets.map(a=>[a.id,a.name]));
 function textSvg(parent,t,x,y,cls){const a=s('text',{x,y,class:cls??''});a.textContent=t;parent.append(a);}
 function diagram(result,cfg){
- const svg=$('network'),title=s('title',{id:'svg-title'});title.textContent='Topologia simulada, ramais e caminho da carga selecionada';svg.replaceChildren(title);
- const row=result.rows.find(l=>l.id===chosen),path=row?.path??[];
+ const svg=$('network'),title=s('title',{id:'svg-title'});
+ title.textContent='Topologia simulada. Linhas fortes são fontes que entregaram potência à carga no primeiro intervalo.';
+ svg.replaceChildren(title);
+ const row=result.rows.find(l=>l.id===chosen);
+ const sources=[['pv','Solar'],['bess','Bateria']];
+ const uses=(path,edge)=>path?.some((id,i)=>id===edge.from&&path[i+1]===edge.to);
  for(const line of lines){
   const a=assets.find(x=>x.id===line.from),b=assets.find(x=>x.id===line.to);
   const off=line.id==='utility'||(cfg.labOpen&&line.id==='lab-branch');
-  const active=path.some((p,i)=>p===a.id&&path[i+1]===b.id);
+  const routes=sources.filter(([key])=>uses(row?.routes[key],line));
+  const suppliers=routes.filter(([key])=>row.delivered[key]>0);
+  const style=off?'open':suppliers.length===2?'supplied-both':suppliers.length===1?`supplied-${suppliers[0][0]}`:routes.length?'available':'';
   const mid=a.x+Math.round((b.x-a.x)*.53);
-  svg.append(s('polyline',{points:`${a.x},${a.y} ${mid},${a.y} ${mid},${b.y} ${b.x},${b.y}`,class:'wire'+(off?' open':active?' focus':'')}));
+  svg.append(s('polyline',{points:`${a.x},${a.y} ${mid},${a.y} ${mid},${b.y} ${b.x},${b.y}`,class:'wire '+style}));
   if(off)textSvg(svg,'ABERTO',mid-30,b.y-8,'edge-tag');
  }
  for(const a of assets){
@@ -25,8 +31,17 @@ function diagram(result,cfg){
   const t=s('text',{x:a.x,y:a.y+5,'text-anchor':'middle'});t.textContent=a.name;svg.append(t);
  }
  const r=$('route');r.replaceChildren();
- if(row){const detail=row.reason==='topology'?'Nenhuma rota ativa liga a fonte local a esta carga.':row.reason==='power'?'Existe caminho, mas a potência restante do inversor não cobre a demanda.':row.reason==='reference'?'Existe caminho, mas a fonte modelada não estabelece a referência da ilha.':row.reason==='energy'?'Existe caminho, mas falta energia útil pra este intervalo.':'O caminho existe e os limites do modelo permitem atender a carga.';
- r.append(e('strong',`${row.name} · ${reason[row.reason]}`),e('div',detail));if(path.length)r.append(e('div',path.map(p=>names[p]).join(' → ')));}
+ if(!row)return;
+ const heading=e('strong',`${row.name} · ${reason[row.reason]}`);
+ const detail=row.reason==='topology'?'O ramal aberto interrompe o caminho até as fontes locais.':row.reason==='power'?`A bateria teria que fornecer ${fmt(row.needBattery)} kW, mas só restavam ${fmt(row.batteryPowerLeft)} kW no inversor após as cargas de maior prioridade.`:row.reason==='reference'?'Há caminho elétrico, mas falta a referência necessária para energizar a ilha.':row.reason==='energy'?`A bateria teria que fornecer ${fmt(row.needBattery)} kW por 15 min (${fmt(row.needBattery/4)} kWh), mas só restavam ${fmt(row.batteryEnergyLeft)} kWh para esta carga.`:'No primeiro intervalo, a potência entregue cobre a demanda desta carga.';
+ const power=e('dl',undefined,'source-power');
+ for(const [key,label] of sources){
+  const group=e('div');group.append(e('dt',label+' entregou'),e('dd',fmt(row.delivered[key])+' kW'));power.append(group);
+ }
+ const list=e('ul',undefined,'route-list');
+ for(const [key,label] of sources)if(row.routes[key])list.append(e('li',`${label}: ${row.routes[key].map(id=>names[id]).join(' → ')}${row.delivered[key]>0?' (forneceu potência)':' (rota disponível, sem fornecimento)'}`));
+ r.append(heading,e('p',detail),power,e('div',list.children.length?'Rotas elétricas disponíveis':'Nenhuma rota elétrica disponível','route-title'));
+ if(list.children.length)r.append(list);
 }
 function draw(){
  const cfg={...scenarios[id],reserve:+$('reserve').value,inverter:+$('inverter').value};

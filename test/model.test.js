@@ -35,3 +35,24 @@ test('energy and inverter constraints hold in all reserve and scenario combinati
   }
  }
 });
+
+test('available battery route does not imply battery supplies refrigeration in daylight',()=>{
+ const c=at(simulate(db,scenarios.daylight),'cold');
+ assert.deepEqual(c.routes,{bess:['bess','bus','cold'],pv:['pv','bus','cold']});
+ assert.deepEqual(c.delivered,{pv:1.5,bess:0});
+});
+test('a served load may receive mixed supply and conservation holds',()=>{
+ const c=at(simulate(db,{...scenarios.daylight,solar:1}),'cold');
+ assert.deepEqual(c.delivered,{pv:1,bess:.5});
+ assert.equal(c.delivered.pv+c.delivered.bess,c.kw);
+});
+test('a rejected load reports zero delivery and its available inverter margin',()=>{
+ const c=at(simulate(db,scenarios.isolated),'shop');
+ assert.equal(c.needBattery,4);assert.equal(c.batteryPowerLeft,1);
+ assert.deepEqual(c.delivered,{pv:0,bess:0});assert.ok(c.routes.bess);
+});
+test('isolated feeder has neither available source route nor delivered power',()=>{
+ const c=at(simulate(db,scenarios.isolated),'lab');
+ assert.equal(c.routes.bess,undefined);assert.equal(c.routes.pv,undefined);
+ assert.deepEqual(c.delivered,{pv:0,bess:0});
+});

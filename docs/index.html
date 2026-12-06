@@ -1,4 +1,4 @@
-<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Ilha Verde · Microrrede simulada</title><meta name="description" content="Simule uma falta de energia e veja quais cargas a microrrede pode sustentar."><link rel="stylesheet" href="style.css"></head><body>
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Ilha Verde · Microrrede simulada</title><meta name="description" content="Simule uma falta de energia e veja quais cargas a microrrede pode sustentar."><link rel="stylesheet" href="style.css?v=2"></head><body>
 <a class="skip" href="#laboratorio">Pular para a simulação</a>
 <header class="head"><div class="frame top"><a class="brand" href="./"><span aria-hidden="true">IV</span> Ilha Verde</a><nav><a href="#laboratorio">Simulação</a><a href="#metodo">Método</a><a href="guide.html" lang="en">EN</a></nav></div></header>
 <main class="frame">
@@ -9,11 +9,11 @@
 <dl id="params"></dl></aside>
 <div id="results" hidden>
  <div class="impact" aria-live="polite"><div><p class="kicker">REFRIGERAÇÃO + COMUNICAÇÕES</p><strong id="autonomy"></strong><p id="delta"></p></div><div class="budget"><span>Energia para a ilha</span><strong id="energy"></strong></div></div>
- <section class="panel diagram"><div class="section-head"><h2>Topologia da ilha</h2><p id="hint">Selecione uma carga pra ver seu caminho.</p></div><div class="svg-scroll"><svg id="network" viewBox="0 0 830 395" role="img" aria-labelledby="svg-title"></svg></div><div id="route" role="status"></div></section>
+ <section class="panel diagram"><div class="section-head"><h2>Topologia da ilha</h2><p id="hint">Selecione uma carga pra ver quem a alimenta no primeiro intervalo.</p></div><div class="svg-scroll"><svg id="network" viewBox="0 0 830 395" role="img" aria-labelledby="svg-title"></svg></div><ul class="legend" aria-label="Legenda da topologia"><li class="pv">Solar fornecendo</li><li class="bess">Bateria fornecendo</li><li class="mixed">As duas fontes</li><li class="connected">Rota disponível</li><li class="disconnected">Conexão aberta</li></ul><div id="route" role="status"></div></section>
  <section class="panel ledger"><h2>Cargas no início da falta</h2><div id="loads"></div></section>
  <section class="panel trace"><h2>Energia restante após cada intervalo</h2><p>Passos de 15 minutos. As barras representam a bateria, não energia solar.</p><div id="timeline" aria-hidden="true"></div><div class="ticks"><span>0 h</span><span>2 h</span><span>4 h</span><span>6 h</span><span>8 h</span></div></section>
 </div>
 </div><p id="status" role="status">Carregando o grafo Relate…</p></section>
 <section class="panel method" id="metodo"><h2>O que o modelo verifica</h2><p><strong>Relate:</strong> consulta caminhos entre fontes e cargas e exclui conexões abertas.</p><p><strong>Simulador:</strong> atende cargas por prioridade, confere potência do inversor e atualiza energia da bateria em passos de 15 minutos. A geração solar fica constante no intervalo simulado. Sem referência de rede, o modelo não atende cargas.</p><p><strong>Fora do escopo:</strong> fluxo de potência CA, tensão, perdas, estabilidade, proteções, transientes e comissionamento. Não é ferramenta de comando nem instrução de manobra.</p></section></main>
 <footer class="frame foot">Ilha Verde · Laboratório de demonstração <a href="guide.html" lang="en">Judge guide ↗</a></footer>
-<script type="module" src="app.js"></script></body></html>
+<script type="module" src="app.js?v=2"></script></body></html>

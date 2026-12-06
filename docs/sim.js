@@ -1,13 +1,17 @@
 import {assets,kw} from './grid.js';
 const loads=assets.filter(a=>a.kind==='load').sort((a,b)=>a.priority-b.priority);
 export const STEP=0.25, HORIZON=8, PACKS=4, PACK_KWH=2;
+export function openConnections(cfg){
+ return [...new Set(['utility',...(cfg.openLines??(cfg.labOpen?['lab-branch']:[]))])];
+}
 export function simulate(topology,cfg){
- const budget=(PACKS-cfg.reserve)*PACK_KWH;
- const raw=topology.routes(cfg.labOpen?['utility','lab-branch']:['utility']);
+ const budget=Math.max(0,(cfg.packCount??PACKS)-cfg.reserve)*PACK_KWH;
+ const raw=topology.routes(openConnections(cfg));
+ const disabled=new Set(cfg.disabledLoads??[]);
  const paths=new Map(raw.filter(x=>x.source==='bess').map(x=>[x.load,x.path]));
  const solarPaths=new Map(raw.filter(x=>x.source==='pv').map(x=>[x.load,x.path]));
  let energy=budget;
- const rows=[],timeline=[];
+ const rows=[],timeline=[],snapshots=[];
  for(let h=0;h<HORIZON;h+=STEP){
   const batteryAvailable=Math.min(cfg.inverter,energy/STEP);
   const solar=!cfg.forming?0:cfg.solar;
@@ -18,7 +22,8 @@ export function simulate(topology,cfg){
     const routes={bess:path,pv:solarPaths.get(l.id)};
     const batteryPowerLeft=Math.max(0,cfg.inverter-batteryUsed);
     const batteryEnergyLeft=Math.max(0,energy-batteryUsed*STEP);
-    if(!path)reason='topology';
+    if(disabled.has(l.id))reason='manual';
+    else if(!path)reason='topology';
     else if(!cfg.forming)reason='reference';
     else {
       pvForLoad=solarPaths.has(l.id)?Math.min(l.kw,Math.max(0,solar-pvUsed)):0;
@@ -33,10 +38,11 @@ export function simulate(topology,cfg){
     return {...l,reason,path,routes,delivered,needBattery,pvForLoad,batteryPowerLeft,batteryEnergyLeft};
   });
   if(h===0)rows.push(...step);
+  snapshots.push({h,energyBefore:kw(energy),rows:step});
   energy=Math.max(0,energy-batteryUsed*STEP);
   timeline.push({h,energy:kw(energy),power:kw(total),active});
  }
  const critical=['cold','comms'];
  const lost=timeline.find(t=>critical.some(id=>!t.active.includes(id)));
- return {budget,rows,timeline,autonomy:lost?.h??HORIZON,censored:!lost};
+ return {budget,rows,timeline,snapshots,autonomy:lost?.h??HORIZON,censored:!lost};
 }

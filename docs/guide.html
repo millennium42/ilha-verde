@@ -1,9 +1,10 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Ilha Verde · Judge guide</title><link rel="stylesheet" href="style.css?v=4"></head><body><main class="frame">
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Ilha Verde · Judge guide</title><link rel="stylesheet" href="style.css?v=5"></head><body><main class="frame">
 <header class="intro"><div><p class="kicker">RELATE BY NEO4J</p><h1>Judge guide</h1><p>How much island autonomy do you give up to reserve one more battery pack?</p></div></header>
 <section class="panel method"><h2>Three checks, one minute</h2><ol>
 <li><a href="./">Open the simulator</a>. <strong>Caminho</strong> (Path) shows why the lab is dark: the feeder is open, so Relate finds no electrical path.</li>
 <li>Click <strong>Próximo</strong> (Next) or <strong>Potência</strong> (Power). The workshop has a route, but only 1 kW is left on the inverter. It needs 4 kW.</li>
 <li>Open <strong>Autonomia</strong> (Autonomy). Click <strong>Reservar mais 1 pack</strong> (Reserve one more pack) to see critical autonomy go from 2 h to 1 h.</li></ol>
 <p><strong>Ver evidência</strong> (View evidence) shows the selected load’s paths and actual delivery by source. Optional cross-check: <strong>Cenários → Falta durante o dia → Ver no mapa</strong> (Scenarios → Daytime outage → View on map) selects refrigeration. Both routes exist, but solar delivers 1.5 kW and the battery delivers 0 kW in the first interval.</p></section>
+<section class="panel method"><h2>Run your own experiment</h2><p>Tap the connection to open or close each local feeder. Tap solar to set generation, battery to change the pack total or reserve, or a load to switch it off without opening the feeder. Use the time slider to see when loads lose power.</p></section>
 <section class="panel method"><h2>Inspect the data</h2><p>Download the <a href="topology.rl" download>native Relate topology</a>. The browser recreates the same graph in Relate WASM, with no account or backend. This is a synthetic, discrete energy model, not an AC power-flow or switching tool.</p></section>
 </main></body></html>

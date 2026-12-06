@@ -13,6 +13,14 @@ Ilha Verde is an interactive, synthetic solar + battery microgrid demonstrator. 
 
 The interactive map is the main screen. A bottom bar shows one guided decision at a time. The top menu opens scenarios and methodology in native dialogs; the map legend, evidence, and optional load/energy breakdown are also on demand. Transitions take 160–240 ms and explain what changed without blocking input; they are disabled under reduced motion. Design references: [Material Design duration and easing](https://m1.material.io/motion/duration-easing.html), [W3C modal dialog pattern](https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/).
 
+## Explore directly on the map
+
+- **Connection / bus:** open or close any local feeder. The utility tie stays open by definition.
+- **Solar:** turn PV off/on or set a constant output. This is a simulated setpoint, not an actual dispatch.
+- **Battery:** install 0–8 packs of 2 kWh each and choose how many to reserve for swaps.
+- **Loads:** switch a device off without breaking its graph route, or open its feeder and inspect the missing route.
+- **Time slider:** inspect exact load states, remaining battery energy at the start of the interval, and source attribution in 15-minute steps. All settings affect the entire replay; this is not a time-stamped switching scheduler.
+
 ## Run & inspect
 
 ```sh
@@ -20,7 +28,7 @@ npm start       # http://localhost:8000
 npm test        # Node.js 22+, no npm install required
 ```
 
-The static demo runs entirely in the browser. It vendors the Apache-2.0 Relate WASM 1.5.0 package from npm (see the license in docs/vendor/LICENSE). Relate executes a parameterized graph query so the switching predicate changes the returned source-to-load paths. These paths feed the simulator. The diagram distinguishes electrically available routes from actual supply in the first 15-minute interval, with solar and battery kW reported per selected load. The separate dispatch model uses 15-minute energy accounting and fixed priority, not AC load flow.
+The static demo runs entirely in the browser. It vendors the Apache-2.0 Relate WASM 1.5.0 package from npm (see the license in docs/vendor/LICENSE). Relate executes a parameterized graph query so the switching predicate changes the returned source-to-load paths. These paths feed the simulator. The diagram distinguishes electrically available routes from actual supply in the selected 15-minute interval, with solar and battery kW reported per selected load. The separate dispatch model uses 15-minute energy accounting and fixed priority, not AC load flow.
 
 The [persistent native store](docs/topology.rl) uses the same synthetic assets and relations as the browser graph. Inspect it in read-only mode:
 

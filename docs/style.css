@@ -235,3 +235,13 @@ dialog p{font-size:.93rem;color:var(--muted)}
  .map-dock #packAction{font-size:.72rem;padding-inline:6px}
  .map-dock .map-link{font-size:.74rem;padding-inline:2px}
 }
+.seek{display:grid;grid-template-columns:auto 1fr auto;gap:8px;align-items:center;color:var(--map-muted)}
+.seek label,.seek output{font-size:.76rem}
+.seek input{width:100%;min-width:0;accent-color:var(--lime)}
+.seek output{min-width:86px;text-align:right;font-variant-numeric:tabular-nums}
+#assetBody{display:grid;gap:8px;align-items:start}
+#assetBody label{font-weight:700}
+#assetBody input{width:100%}
+#assetBody output{font-size:.88rem;color:var(--accent);font-weight:700;margin-bottom:6px}
+.asset-controls{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+#evidenceDisclosure{border:1px solid var(--line);border-radius:8px}

@@ -56,3 +56,30 @@ test('isolated feeder has neither available source route nor delivered power',()
  assert.equal(c.routes.bess,undefined);assert.equal(c.routes.pv,undefined);
  assert.deepEqual(c.delivered,{pv:0,bess:0});
 });
+test('every local feeder can be opened independently in the Relate query',()=>{
+ const branch={cold:'cold-branch',comms:'comms-branch',shop:'shop-branch',lab:'lab-branch'};
+ for(const [id,line] of Object.entries(branch)){
+  const r=simulate(db,{...scenarios.evening,openLines:[line]});
+  assert.equal(at(r,id).reason,'topology');
+  assert.equal(at(r,id).routes.bess,undefined);
+  for(const other of Object.keys(branch).filter(key=>key!==id))assert.ok(at(r,other).routes.bess);
+ }
+});
+test('manual load off keeps its route and saves energy',()=>{
+ const cfg={...scenarios.evening,openLines:['lab-branch'],disabledLoads:['cold']};
+ const r=simulate(db,cfg);
+ assert.equal(at(r,'cold').reason,'manual');
+ assert.ok(at(r,'cold').routes.bess);
+ assert.deepEqual(at(r,'cold').delivered,{pv:0,bess:0});
+ assert.equal(r.timeline[0].energy,3.88);
+ assert.equal(r.autonomy,0); // Both critical loads must be active.
+});
+test('pack count and time snapshots reflect the selected interval',()=>{
+ const r=simulate(db,{...scenarios.isolated,packCount:5,reserve:3});
+ assert.equal(r.budget,4);
+ assert.equal(r.snapshots.length,32);
+ assert.equal(r.snapshots[7].energyBefore,0.5);
+ assert.equal(r.snapshots[8].energyBefore,0);
+ assert.equal(r.snapshots[8].rows.find(l=>l.id==='cold').reason,'energy');
+ assert.equal(simulate(db,{...scenarios.isolated,packCount:0,reserve:0}).budget,0);
+});

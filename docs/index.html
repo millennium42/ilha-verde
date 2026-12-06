@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#0b201f">
   <title>Ilha Verde · Microrrede simulada</title>
   <meta name="description" content="Simule uma falta de energia e descubra o que a microrrede pode manter ligado.">
-  <link rel="stylesheet" href="style.css?v=4">
+  <link rel="stylesheet" href="style.css?v=5">
 </head>
 <body class="map-app">
 <a class="skip" href="#network">Pular para o mapa</a>
@@ -25,7 +25,7 @@
       <button type="button" class="map-legend" data-dialog="legendDialog" aria-haspopup="dialog">Legenda</button>
     </div>
     <svg id="network" role="group" tabindex="-1" aria-labelledby="svg-title"></svg>
-    <div class="map-key" aria-hidden="true"><span>Selecione uma carga no mapa</span><span>SEM CONEXÃO REAL</span></div>
+    <div class="map-key" aria-hidden="true"><span>Toque na rede, em uma fonte ou em uma carga</span><span>SEM CONEXÃO REAL</span></div>
   </div>
   <p id="status" role="status">Carregando a simulação…</p>
   <noscript><p>Ative o JavaScript para usar o mapa. O <a href="guide.html">guia</a> funciona sem JavaScript.</p></noscript>
@@ -47,6 +47,7 @@
   <section class="map-dock" id="inspect" aria-label="Carga selecionada" hidden>
     <p class="kicker" id="scenarioName"></p>
     <div id="route" role="status"></div>
+    <div class="seek"><label for="seek">Avançar no tempo</label><input type="range" id="seek" min="0" max="31" value="0" step="1"><output id="timecode" for="seek"></output></div>
     <div class="map-actions">
       <button type="button" data-dialog="statsDialog" aria-haspopup="dialog">Cargas e energia</button>
       <button type="button" class="primary" data-dialog="detailDialog" aria-haspopup="dialog">Ver evidência</button>
@@ -81,7 +82,7 @@
   <div class="dialog-head"><h2 id="statsTitle">Cargas e energia</h2><form method="dialog"><button type="submit" autofocus>Fechar</button></form></div>
       <div class="submenus">
         <details class="submenu panel">
-          <summary>Cargas nos primeiros 15 minutos</summary><div id="loads"></div>
+          <summary>Cargas no intervalo selecionado</summary><div id="loads"></div>
         </details>
         <details class="submenu panel">
           <summary>Energia restante nas próximas 8 horas</summary>
@@ -95,7 +96,7 @@
 <dialog id="methodDialog" aria-labelledby="methodTitle">
   <div class="dialog-head"><div><p class="kicker">MICRORREDE SOLAR + BATERIA</p><h2 id="methodTitle">Como a ilha decide o que ligar</h2></div><form method="dialog"><button type="submit" autofocus>Fechar</button></form></div>
       <ol>
-        <li><strong>Há caminho?</strong> O Relate consulta o grafo e ignora ligações abertas.</li>
+        <li><strong>Há caminho?</strong> O Relate consulta o grafo e ignora ramais abertos. A rede externa fica isolada por definição.</li>
         <li><strong>Dá para ligar agora?</strong> O simulador usa solar e bateria por prioridade, sem passar da potência do inversor.</li>
         <li><strong>Por quanto tempo?</strong> A energia da bateria diminui em passos de 15 minutos. A geração solar é constante na simulação.</li>
       </ol>
@@ -107,18 +108,27 @@
 </dialog>
 <dialog id="legendDialog" aria-labelledby="legendTitle">
   <div class="dialog-head"><div><p class="kicker">MAPA DA ENERGIA</p><h2 id="legendTitle">O que cada linha mostra</h2></div><form method="dialog"><button type="submit" aria-label="Fechar legenda" autofocus>Fechar</button></form></div>
-  <p>O destaque se refere à carga selecionada, nos primeiros 15 minutos.</p>
+  <p>O destaque se refere à carga selecionada no intervalo indicado no mapa.</p>
   <ul class="legend"><li class="pv">Solar fornecendo</li><li class="bess">Bateria fornecendo</li><li class="mixed">As duas fontes fornecendo</li><li class="connected">Há caminho, mas esta fonte não forneceu</li><li class="disconnected">Conexão aberta: a energia não passa</li></ul>
 </dialog>
 <dialog id="detailDialog" aria-labelledby="detailTitle">
-  <div class="dialog-head"><div><p class="kicker">EVIDÊNCIA DO PRIMEIRO INTERVALO</p><h2 id="detailTitle">Por que esta carga ficou assim?</h2></div><form method="dialog"><button type="submit" aria-label="Fechar evidência" autofocus>Fechar</button></form></div>
-  <div id="evidence"></div>
+  <div class="dialog-head"><div><p class="kicker">ESTADO DA CARGA</p><h2 id="detailTitle">Detalhes da carga</h2></div><form method="dialog"><button type="submit" aria-label="Fechar evidência" autofocus>Fechar</button></form></div>
+  <p id="assetLoadState" role="status"></p>
+  <div id="assetControls" class="asset-controls" aria-label="Ajustes da carga">
+    <button id="toggleLoad" type="button"></button>
+    <button id="toggleBranch" type="button"></button>
+  </div>
+  <details id="evidenceDisclosure" class="submenu"><summary>Ver caminhos e potência</summary><div id="evidence"></div></details>
 </dialog>
 <dialog id="unitsDialog" aria-labelledby="unitsTitle">
   <div class="dialog-head"><h2 id="unitsTitle">Potência não é energia</h2><form method="dialog"><button type="submit" aria-label="Fechar explicação" autofocus>Fechar</button></form></div>
   <p><strong>kW mede quanto dá para alimentar de uma vez.</strong> Uma oficina de 4 kW não liga se só resta 1 kW no inversor.</p>
   <p><strong>kWh mede a reserva de energia.</strong> Sem sol, uma bateria com 4 kWh úteis sustenta cargas de 2 kW por 2 horas neste modelo.</p>
 </dialog>
-<script type="module" src="app.js?v=4"></script>
+<dialog id="assetDialog" aria-labelledby="assetTitle">
+  <div class="dialog-head"><div><p class="kicker">AJUSTES DA SIMULAÇÃO</p><h2 id="assetTitle"></h2></div><form method="dialog"><button type="submit" autofocus>Fechar</button></form></div>
+  <div id="assetBody"></div>
+</dialog>
+<script type="module" src="app.js?v=5"></script>
 </body>
 </html>

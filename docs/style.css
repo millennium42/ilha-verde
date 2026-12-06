@@ -345,3 +345,8 @@ dialog p{font-size:.93rem;color:var(--muted)}
 #graphRoute li{border:1px solid #658267;border-radius:5px;background:#284939;padding:2px 5px;font-size:.79rem}
 .jury-limit{margin:12px 0 24px;font-size:.8rem}
 @media(max-width:660px){.jury-results{grid-template-columns:1fr}.jury-results article+article{border-left:0;border-top:1px solid #587763}}
+@media(max-width:350px){
+ .map-header{gap:4px;padding-inline:8px}
+ .map-brand{font-size:.94rem}
+ .map-header button,.judge-link{padding-inline:5px;font-size:.73rem}
+}

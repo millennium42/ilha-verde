@@ -53,7 +53,7 @@
   <section class="map-dock" id="inspect" aria-label="Carga selecionada" hidden>
     <p class="kicker" id="scenarioName"></p>
     <div id="route" role="status"></div>
-    <details class="lesson-panel" id="lessonPanel" hidden><summary id="lessonLabel"></summary><p id="lessonPrompt"></p><details><summary>Ver resposta esperada</summary><p id="lessonAnswer"></p></details></details>
+    <details class="lesson-panel" id="lessonPanel" hidden><summary id="lessonLabel"></summary><p id="lessonPrompt"></p><p id="lessonTally" role="status" hidden></p><details><summary>Ver resposta esperada</summary><p id="lessonAnswer"></p></details></details>
     <div class="seek"><label for="seek">Avançar no tempo</label><input type="range" id="seek" min="0" max="31" value="0" step="1"><output id="timecode" for="seek"></output></div>
     <div class="map-actions">
       <button type="button" id="resetLesson" hidden>Reiniciar aula</button>
@@ -144,6 +144,6 @@
   <div class="dialog-head"><div><p class="kicker">AJUSTES DA SIMULAÇÃO</p><h2 id="assetTitle"></h2></div><form method="dialog"><button type="submit" autofocus>Fechar</button></form></div>
   <div id="assetBody"></div>
 </dialog>
-<script type="module" src="app.js?v=10"></script>
+<script type="module" src="app.js?v=11"></script>
 </body>
 </html>

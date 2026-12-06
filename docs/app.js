@@ -73,7 +73,8 @@ const lessons={
  power:{title:'2. Separe caminho de potência',id:'isolated',load:'shop',prompt:'A oficina precisa de 4 kW. Antes de mexer, veja se há caminho. Em Cenários, ajuste o inversor de 3 para 6 kW. O que mudou: o caminho ou o limite de potência?',answer:'O caminho permanece. A 3 kW faltava potência após as cargas prioritárias; a 6 kW de limite, a oficina pode receber 4 kW no intervalo inicial.'},
  autonomy:{title:'3. Calcule a autonomia',id:'isolated',load:'cold',prompt:'Com 4 kWh, sem sol, por quanto tempo duas cargas que somam 2 kW podem operar juntas? Toque na bateria para reduzir para 2 kWh e use a barra de tempo para conferir.',answer:'4 kWh ÷ 2 kW = 2 h; 2 kWh ÷ 2 kW = 1 h. A potência da carga não mudou, só a energia disponível.'},
 };
-lessons.port={title:'4. Reconecte um distrito inteiro',id:'expanded',load:'dock',prompt:'O Porto Leste está sem alimentação principal. Encontre o Porto no mapa e feche a chave de interligação que vem da Vila Norte. O cais volta a receber energia? Confira a rota.',answer:'A interligação Vila Norte → Porto Leste cria outro caminho até o cais sem fechar a alimentação principal. O Relate mostra o percurso e o simulador calcula se a energia disponível basta.'};
+lessons.port={title:'4. Porto: caminho não é potência',id:'expanded',load:'dock',prompt:'Deixe a alimentação principal do Porto Leste aberta e feche a chave que vem da Vila Norte. Antes de fechar, preveja: quantas cargas terão rota e quantas receberão energia?',answer:'No cenário inicial, o Relate encontra rota para as 5 cargas após fechar a interligação. No primeiro intervalo, só 3 recebem energia: cais, farol e administração. A fábrica de gelo e o rádio têm caminho, mas falta potência depois de atender as cargas prioritárias.'};
+const portLoadIds=new Set(atlas(false).find(d=>d.id==='coast').loads.map(([id])=>id));
 let lesson=null;
 function beginLesson(key){
  lesson=key;
@@ -392,6 +393,13 @@ function draw(){
 }
 function updateTime(){
  const snap=shown();
+ const tally=$('lessonTally');tally.hidden=mode!=='explore'||lesson!=='port';
+ if(!tally.hidden){
+  const port=snap.rows.filter(item=>portLoadIds.has(item.id));
+  const hasRoute=port.filter(item=>Boolean(item.routes.bess||item.routes.pv)).length;
+  const on=port.filter(item=>item.reason==='served').length;
+  tally.textContent=`Neste intervalo: ${hasRoute} de ${port.length} com rota; ${on} de ${port.length} com energia.`;
+ }
  const displayed=mode==='guided'?0:tick;
  $('seek').value=displayed;
  $('timecode').textContent=`${stamp(displayed)} · ${fmt(snap.energyBefore)} kWh`;

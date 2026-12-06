@@ -27,7 +27,7 @@ Choose **Cenários → Resgate por outra rede**. Open **Chaves** and close **Sa�
 
 ## Expanded island
 
-There are 47 nodes and 52 links: the original core plus Vila Norte, Zona Rural, Porto Leste, Bairro Sul and Campus. The district selector, drag-to-pan, zoom and complete overview make the same map navigable on phones and desktops. Try **Aula → 4. Reconecte um distrito inteiro** to restore the port via Vila Norte without turning on its primary feeder.
+There are 47 nodes and 52 links: the original core plus Vila Norte, Zona Rural, Porto Leste, Bairro Sul and Campus. The district selector, drag-to-pan, zoom and complete overview make the same map navigable on phones and desktops. Try **Aula → 4. Porto: caminho não é potência** to connect all five port loads through Vila Norte while only three receive power in the first interval. The primary feeder remains open.
 
 ## Classroom use
 

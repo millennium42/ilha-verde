@@ -111,3 +111,12 @@ test('new districts are real graph assets and the port can recover through Vila 
  assert.equal(transferred.reason,'served');
  assert.deepEqual(transferred.routes.pv,['pv','bus','north','coast','dock']);
 });
+
+test('opening an alternate route can reach all port loads without powering all of them',()=>{
+ const cfg=scenarios.expanded;
+ const result=simulate(db,{...cfg,openLines:cfg.openLines.filter(x=>x!=='tie-north-coast')});
+ const port=['dock','ice','beacon','office','radio'].map(id=>at(result,id));
+ assert.equal(port.filter(l=>l.routes.pv||l.routes.bess).length,5);
+ assert.deepEqual(port.filter(l=>l.reason==='served').map(l=>l.id),['dock','beacon','office']);
+ assert.deepEqual(port.filter(l=>l.reason==='power').map(l=>l.id),['ice','radio']);
+});

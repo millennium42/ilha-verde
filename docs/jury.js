@@ -6,7 +6,7 @@ const $=id=>document.getElementById(id);
 const fmt=x=>x.toLocaleString('en-US',{maximumFractionDigits:2});
 const names={bess:'Battery',pv:'Solar',bus:'Main bus',north:'North Village',coast:'East Port',dock:'Dock',shop:'Workshop',cold:'Refrigeration'};
 const cases={
- path:{title:'Restore the dock',index:'STEP 1 OF 3',prompt:'The dock has no power. Try closing the switch from North Village. Leave the main feeder open.',load:'dock',actions:['Close the village-to-port switch','Reopen the village-to-port switch']},
+ path:{title:'Restore the dock',index:'STEP 1 OF 3',prompt:'At the start, the dock is cut off. Close the switch from North Village and leave the main feeder open.',load:'dock',actions:['Close the village-to-port switch','Reopen the village-to-port switch']},
  power:{title:'Why won’t the workshop turn on?',index:'STEP 2 OF 3',prompt:'The workshop needs 4 kW. See what happens when you raise the inverter limit and leave the wiring alone.',load:'shop',actions:['Raise inverter limit to 6 kW','Return inverter limit to 3 kW']},
  energy:{title:'How long will the battery last?',index:'STEP 3 OF 3',prompt:'Refrigeration and communications draw 2 kW together. Try half the battery capacity. Leave the wiring and inverter as they are.',load:'cold',actions:['Use a 2 kWh battery','Return to a 4 kWh battery']},
 };
@@ -19,7 +19,9 @@ function draw(){
  const r=simulate(db,cfg),row=r.rows.find(l=>l.id===card.load);
  $('caseIndex').textContent=card.index;
  $('caseName').textContent=card.title;
- $('casePrompt').textContent=card.prompt;
+ $('casePrompt').textContent=active==='path'&&changed
+  ? 'North Village is now connected to East Port. The main feeder stays open.'
+  : card.prompt;
  $('juryAction').textContent=card.actions[Number(changed)];
  const path=row.routes.bess;
  $('graphAnswer').textContent=path?'The battery has a route':'No route to the dock';

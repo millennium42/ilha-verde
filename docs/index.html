@@ -1,19 +1,128 @@
-<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Ilha Verde · Microrrede simulada</title><meta name="description" content="Simule uma falta de energia e veja quais cargas a microrrede pode sustentar."><link rel="stylesheet" href="style.css?v=2"></head><body>
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#f5f5ee">
+  <title>Ilha Verde · Microrrede simulada</title>
+  <meta name="description" content="Simule uma falta de energia e descubra o que a microrrede pode manter ligado.">
+  <link rel="stylesheet" href="style.css?v=3">
+</head>
+<body>
 <a class="skip" href="#laboratorio">Pular para a simulação</a>
-<header class="head"><div class="frame top"><a class="brand" href="./"><span aria-hidden="true">IV</span> Ilha Verde</a><nav><a href="#laboratorio">Simulação</a><a href="#metodo">Método</a><a href="guide.html" lang="en">EN</a></nav></div></header>
+<header class="head">
+  <div class="frame top">
+    <a class="brand" href="./"><span aria-hidden="true">IV</span> Ilha Verde</a>
+    <nav aria-label="Links do projeto"><a href="https://github.com/millennium42/ilha-verde">GitHub</a><a href="guide.html" lang="en" aria-label="English judge guide">EN ›</a></nav>
+  </div>
+</header>
 <main class="frame">
-<header class="intro"><div><p class="kicker">MICRORREDE SOLAR + BATERIAS</p><h1>O que fica ligado<br>quando a rede cai?</h1><p>Separe falta de caminho elétrico, limite de potência e falta de energia. Veja o custo de reservar baterias para troca.</p></div><div class="stamp"><span>AMBIENTE DE TESTE</span><strong>Rede fictícia</strong><p>Sem conexão com instalações reais.</p></div></header>
-<section id="laboratorio" aria-labelledby="lab-title"><h2 id="lab-title">Escolha uma situação</h2><div id="cases" class="cases"></div>
-<div class="workspace"><aside class="panel controls"><h2>Reserva de baterias</h2><p>Quatro packs, com 2 kWh úteis cada. A reserva não fica disponível para a microrrede.</p><label for="reserve">Packs reservados para troca <output id="reserveVal" for="reserve"></output></label><input id="reserve" type="range" min="0" max="4" step="1" value="2">
-<label for="inverter">Potência máxima da bateria</label><select id="inverter"><option value="1">1 kW</option><option value="2">2 kW</option><option value="3" selected>3 kW</option><option value="4">4 kW</option><option value="6">6 kW</option></select>
-<dl id="params"></dl></aside>
-<div id="results" hidden>
- <div class="impact" aria-live="polite"><div><p class="kicker">REFRIGERAÇÃO + COMUNICAÇÕES</p><strong id="autonomy"></strong><p id="delta"></p></div><div class="budget"><span>Energia para a ilha</span><strong id="energy"></strong></div></div>
- <section class="panel diagram"><div class="section-head"><h2>Topologia da ilha</h2><p id="hint">Selecione uma carga pra ver quem a alimenta no primeiro intervalo.</p></div><div class="svg-scroll"><svg id="network" viewBox="0 0 830 395" role="img" aria-labelledby="svg-title"></svg></div><ul class="legend" aria-label="Legenda da topologia"><li class="pv">Solar fornecendo</li><li class="bess">Bateria fornecendo</li><li class="mixed">As duas fontes</li><li class="connected">Rota disponível</li><li class="disconnected">Conexão aberta</li></ul><div id="route" role="status"></div></section>
- <section class="panel ledger"><h2>Cargas no início da falta</h2><div id="loads"></div></section>
- <section class="panel trace"><h2>Energia restante após cada intervalo</h2><p>Passos de 15 minutos. As barras representam a bateria, não energia solar.</p><div id="timeline" aria-hidden="true"></div><div class="ticks"><span>0 h</span><span>2 h</span><span>4 h</span><span>6 h</span><span>8 h</span></div></section>
-</div>
-</div><p id="status" role="status">Carregando o grafo Relate…</p></section>
-<section class="panel method" id="metodo"><h2>O que o modelo verifica</h2><p><strong>Relate:</strong> consulta caminhos entre fontes e cargas e exclui conexões abertas.</p><p><strong>Simulador:</strong> atende cargas por prioridade, confere potência do inversor e atualiza energia da bateria em passos de 15 minutos. A geração solar fica constante no intervalo simulado. Sem referência de rede, o modelo não atende cargas.</p><p><strong>Fora do escopo:</strong> fluxo de potência CA, tensão, perdas, estabilidade, proteções, transientes e comissionamento. Não é ferramenta de comando nem instrução de manobra.</p></section></main>
-<footer class="frame foot">Ilha Verde · Laboratório de demonstração <a href="guide.html" lang="en">Judge guide ↗</a></footer>
-<script type="module" src="app.js?v=2"></script></body></html>
+  <header class="intro">
+    <p class="kicker">LABORATÓRIO DE RESILIÊNCIA</p>
+    <h1>Quando a rede cai,<br>o que fica ligado?</h1>
+    <p>A rede externa parou. Descubra o que a energia solar e as baterias conseguem manter ligado e por quanto tempo.</p>
+    <span class="chip">Simulação fictícia</span>
+  </header>
+  <section id="laboratorio" aria-label="Simulação de falta de energia">
+    <nav class="menu" aria-label="Seções da demo">
+      <button type="button" data-mode="guided" aria-current="true" aria-controls="guided">Passo a passo</button>
+      <button type="button" data-mode="explore" aria-controls="explore">Explorar</button>
+      <button type="button" data-mode="method" aria-controls="metodo">Como funciona</button>
+    </nav>
+    <p id="status" role="status">Carregando a simulação…</p>
+
+    <section id="guided" aria-labelledby="stepTitle" hidden>
+      <nav class="steps" aria-label="Passos da simulação"></nav>
+      <div class="story" id="story">
+        <div class="story-body">
+          <p class="kicker" id="stepLabel"></p>
+          <h2 id="stepTitle" tabindex="-1"></h2>
+          <p id="stepText"></p>
+          <button type="button" id="packAction" hidden></button>
+        </div>
+        <div class="impact" aria-live="polite">
+          <span id="metricLabel"></span><strong id="metric"></strong><p id="metricText"></p>
+        </div>
+      </div>
+      <div class="step-actions"><button type="button" id="back" hidden>‹ Anterior</button><button type="button" id="next" class="primary">Próximo ›</button></div>
+    </section>
+
+    <section id="explore" aria-label="Simulação livre" hidden>
+      <div class="panel controls">
+        <h2>Mude a situação</h2>
+        <label for="cases">Cenário</label><select id="cases"></select>
+        <p id="caseDesc"></p>
+        <details class="submenu">
+          <summary>Ajustar bateria e inversor</summary>
+          <div class="adjust">
+            <div><label for="reserve">Packs reservados para troca <output id="reserveVal" for="reserve"></output></label><input id="reserve" type="range" min="0" max="4" step="1" value="2"><p>Cada pack reservado retira 2 kWh úteis da microrrede.</p></div>
+            <div><label for="inverter">Potência máxima da bateria</label><select id="inverter"><option value="1">1 kW</option><option value="2">2 kW</option><option value="3" selected>3 kW</option><option value="4">4 kW</option><option value="6">6 kW</option></select></div>
+          </div>
+        </details>
+      </div>
+      <div class="explore-metrics" aria-live="polite">
+        <div><span>Autonomia crítica</span><strong id="autonomy"></strong><small>Refrigeração e comunicações juntas</small></div>
+        <div><span>Energia disponível na bateria</span><strong id="energy"></strong><small id="delta"></small></div>
+      </div>
+    </section>
+
+    <div id="results" hidden>
+      <section class="panel diagram" aria-labelledby="diagram-title">
+        <div class="section-head">
+          <div><p class="kicker">PRIMEIROS 15 MIN</p><h2 id="diagram-title">Mapa da energia</h2></div>
+          <button class="quiet" type="button" data-dialog="legendDialog">Como ler o mapa</button>
+        </div>
+        <p id="hint" class="muted">Escolha uma carga no mapa ou na lista para ver o que aconteceu.</p>
+        <div class="svg-scroll"><svg id="network" viewBox="0 0 755 395" role="group" aria-labelledby="svg-title"></svg></div>
+        <div class="route-summary">
+          <div id="route" role="status"></div>
+          <button class="quiet" type="button" data-dialog="detailDialog">Ver evidência ›</button>
+        </div>
+      </section>
+      <div class="submenus">
+        <details class="submenu panel">
+          <summary>Cargas nos primeiros 15 minutos</summary><div id="loads"></div>
+        </details>
+        <details class="submenu panel">
+          <summary>Energia restante nas próximas 8 horas</summary>
+          <p class="muted" id="timelineText"></p>
+          <div id="timeline" aria-hidden="true"></div>
+          <div class="ticks" aria-hidden="true"><span>0 h</span><span>2 h</span><span>4 h</span><span>6 h</span><span>8 h</span></div>
+        </details>
+      </div>
+    </div>
+
+    <section class="panel method" id="metodo" aria-labelledby="methodTitle" hidden>
+      <p class="kicker">POR TRÁS DA DEMO</p>
+      <h2 id="methodTitle">Como a ilha decide o que ligar</h2>
+      <ol>
+        <li><strong>Há caminho?</strong> O Relate consulta o grafo e ignora ligações abertas.</li>
+        <li><strong>Dá para ligar agora?</strong> O simulador usa solar e bateria por prioridade, sem passar da potência do inversor.</li>
+        <li><strong>Por quanto tempo?</strong> A energia da bateria diminui em passos de 15 minutos. A geração solar é constante na simulação.</li>
+      </ol>
+      <p class="muted">É um cenário fictício, não um sistema de comando. Não simula tensão, perdas, estabilidade, proteções nem transientes.</p>
+      <a href="guide.html" lang="en">Technical guide for judges ›</a>
+      <button class="quiet" type="button" data-dialog="unitsDialog">Entenda kW e kWh</button>
+    </section>
+    <noscript><p>Ative o JavaScript para usar a simulação. O <a href="guide.html">guia</a> funciona sem JavaScript.</p></noscript>
+  </section>
+</main>
+<footer class="frame foot"><span>Ilha Verde · Demonstração para o Relate</span><a href="guide.html" lang="en">Judge guide ›</a></footer>
+
+<dialog id="legendDialog" aria-labelledby="legendTitle">
+  <div class="dialog-head"><div><p class="kicker">MAPA DA ENERGIA</p><h2 id="legendTitle">O que cada linha mostra</h2></div><form method="dialog"><button type="submit" aria-label="Fechar legenda" autofocus>Fechar</button></form></div>
+  <p>O destaque se refere à carga selecionada, nos primeiros 15 minutos.</p>
+  <ul class="legend"><li class="pv">Solar fornecendo</li><li class="bess">Bateria fornecendo</li><li class="mixed">As duas fontes fornecendo</li><li class="connected">Há caminho, mas esta fonte não forneceu</li><li class="disconnected">Conexão aberta: a energia não passa</li></ul>
+</dialog>
+<dialog id="detailDialog" aria-labelledby="detailTitle">
+  <div class="dialog-head"><div><p class="kicker">EVIDÊNCIA DO PRIMEIRO INTERVALO</p><h2 id="detailTitle">Por que esta carga ficou assim?</h2></div><form method="dialog"><button type="submit" aria-label="Fechar evidência" autofocus>Fechar</button></form></div>
+  <div id="evidence"></div>
+</dialog>
+<dialog id="unitsDialog" aria-labelledby="unitsTitle">
+  <div class="dialog-head"><h2 id="unitsTitle">Potência não é energia</h2><form method="dialog"><button type="submit" aria-label="Fechar explicação" autofocus>Fechar</button></form></div>
+  <p><strong>kW mede quanto dá para alimentar de uma vez.</strong> Uma oficina de 4 kW não liga se só resta 1 kW no inversor.</p>
+  <p><strong>kWh mede a reserva de energia.</strong> Sem sol, uma bateria com 4 kWh úteis sustenta cargas de 2 kW por 2 horas neste modelo.</p>
+</dialog>
+<script type="module" src="app.js?v=3"></script>
+</body>
+</html>

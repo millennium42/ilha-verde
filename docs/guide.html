@@ -1,8 +1,9 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Ilha Verde · Judge guide</title><link rel="stylesheet" href="style.css"></head><body><main class="frame">
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Ilha Verde · Judge guide</title><link rel="stylesheet" href="style.css?v=3"></head><body><main class="frame">
 <header class="intro"><div><p class="kicker">RELATE BY NEO4J</p><h1>Judge guide</h1><p>How much island autonomy do you give up to reserve one more battery pack?</p></div></header>
 <section class="panel method"><h2>Three checks, one minute</h2><ol>
-<li><a href="./">Open the simulator</a> and keep <strong>Ramal isolado</strong> (isolated feeder). Two reserved packs leave 4 kWh. The critical loads last 2 h. Reserve three packs: they last 1 h.</li>
-<li>Click <strong>Laboratório</strong> (laboratory). The graph cannot find a path across the disconnected feeder, even though the load is small.</li>
-<li>Click <strong>Oficina</strong> (workshop). A route exists, but after critical loads, only 1 kW is left on the 3 kW inverter. The workshop needs 4 kW.</li></ol><p>Optional cross-check: choose <strong>Falta durante o dia → Refrigeração</strong>. Both electrical routes exist, but solar delivers 1.5 kW and the battery delivers 0 kW to refrigeration in the first interval.</p></section>
+<li><a href="./">Open the simulator</a>. <strong>Caminho</strong> (Path) shows why the lab is dark: the feeder is open, so Relate finds no electrical path.</li>
+<li>Click <strong>Próximo</strong> (Next) or <strong>Potência</strong> (Power). The workshop has a route, but only 1 kW is left on the inverter. It needs 4 kW.</li>
+<li>Open <strong>Autonomia</strong> (Autonomy). Click <strong>Reservar mais 1 pack</strong> (Reserve one more pack) to see critical autonomy go from 2 h to 1 h.</li></ol>
+<p><strong>Ver evidência</strong> (View evidence) shows the selected load’s paths and actual delivery by source. Optional cross-check: <strong>Explorar → Falta durante o dia</strong> (Explore → Daytime outage) selects refrigeration. Both routes exist, but solar delivers 1.5 kW and the battery delivers 0 kW in the first interval.</p></section>
 <section class="panel method"><h2>Inspect the data</h2><p>Download the <a href="topology.rl" download>native Relate topology</a>. The browser recreates the same graph in Relate WASM, with no account or backend. This is a synthetic, discrete energy model, not an AC power-flow or switching tool.</p></section>
 </main></body></html>

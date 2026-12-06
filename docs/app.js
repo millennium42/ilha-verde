@@ -4,67 +4,164 @@ import {simulate,HORIZON} from './sim.js?v=2';
 const $=id=>document.getElementById(id),fmt=n=>n.toLocaleString('pt-BR',{maximumFractionDigits:2});
 const e=(tag,t,cls)=>{const n=document.createElement(tag);if(t!==undefined)n.textContent=t;if(cls)n.className=cls;return n;};
 const s=(tag,attrs)=>{const n=document.createElementNS('http://www.w3.org/2000/svg',tag);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,v);return n;};
-let id='isolated',chosen='lab',db;
-const reason={served:'Atendida',topology:'Sem caminho',power:'Limite de potência',energy:'Energia insuficiente',reference:'Sem referência de rede'};
+const reason={served:'Ligada',topology:'Sem caminho',power:'Potência insuficiente',energy:'Energia insuficiente',reference:'Sem referência de rede'};
 const names=Object.fromEntries(assets.map(a=>[a.id,a.name]));
-function textSvg(parent,t,x,y,cls){const a=s('text',{x,y,class:cls??''});a.textContent=t;parent.append(a);}
-function diagram(result,cfg){
- const svg=$('network'),title=s('title',{id:'svg-title'});
- title.textContent='Topologia simulada. Linhas fortes são fontes que entregaram potência à carga no primeiro intervalo.';
+const sources=[['pv','Solar'],['bess','Bateria']];
+const steps=[
+ {tab:'Caminho',load:'lab',title:'Por que o laboratório apagou?',text:'O ramal dele abriu. A bateria tem energia, mas não existe caminho até o laboratório.',metric:'Sem caminho',label:'LABORATÓRIO',tip:'Veja a linha tracejada em vermelho no mapa.'},
+ {tab:'Potência',load:'shop',title:'Por que a oficina não liga?',text:'O caminho está livre. Mas refrigeração e comunicações vêm primeiro, e a potência que sobra no inversor não dá para ligar a oficina.',label:'POTÊNCIA DISPONÍVEL PARA A OFICINA'},
+ {tab:'Autonomia',load:'cold',title:'Quanto tempo a ilha aguenta?',text:'Os packs podem manter a ilha ligada ou ficar reservados para troca. Reserve mais um e veja o custo dessa escolha.',label:'AUTONOMIA DAS CARGAS CRÍTICAS'},
+];
+const mobile=matchMedia('(max-width: 690px)');
+const compact={
+ grid:[62,38,'Rede externa'],pcc:[62,91,'Conexão'],bess:[62,186,'Bateria'],pv:[62,265,'Solar'],
+ bus:[178,137,'Barramento'],cold:[291,137,'Refrigeração'],comms:[291,186,'Comunicações'],shop:[291,235,'Oficina'],lab:[291,284,'Laboratório'],
+};
+let mode='guided',step=0,pack=2,chosen='lab',db,last;
+let free={id:'isolated',reserve:2,inverter:3,load:'lab'};
+const duration=r=>r.censored?`Pelo menos ${HORIZON} h`:`${fmt(r.autonomy)} h`;
+function svgText(parent,t,x,y,cls,anchor='middle'){
+ const a=s('text',{x,y,class:cls??'','text-anchor':anchor});a.textContent=t;parent.append(a);
+}
+function brief(row){
+ if(row.reason==='topology')return 'Uma conexão aberta interrompe o caminho até as fontes.';
+ if(row.reason==='power')return `Precisava de ${fmt(row.needBattery)} kW da bateria. Restavam ${fmt(row.batteryPowerLeft)} kW no inversor.`;
+ if(row.reason==='reference')return 'Há caminho, mas falta a referência que mantém a ilha energizada.';
+ if(row.reason==='energy')return `Precisava de ${fmt(row.needBattery/4)} kWh da bateria para estes 15 min. Restavam ${fmt(row.batteryEnergyLeft)} kWh.`;
+ const power=sources.filter(([key])=>row.delivered[key]>0).map(([key,label])=>`${label}: ${fmt(row.delivered[key])} kW`);
+ return power.join(' · ');
+}
+function setLoad(id,refocus=false){
+ chosen=id;if(mode==='explore')free.load=id;
+ for(const x of $('loads').querySelectorAll('button'))x.setAttribute('aria-pressed',String(x.dataset.load===chosen));
+ diagram(last.result,last.cfg,refocus);
+}
+function diagram(result,cfg,refocus=false){
+ const svg=$('network'),small=mobile.matches,title=s('title',{id:'svg-title'});
+ svg.setAttribute('viewBox',small?'0 0 350 318':'0 0 755 385');
+ title.textContent='Mapa elétrico simulado. Selecione uma carga para ver o fornecimento.';
  svg.replaceChildren(title);
  const row=result.rows.find(l=>l.id===chosen);
- const sources=[['pv','Solar'],['bess','Bateria']];
- const uses=(path,edge)=>path?.some((id,i)=>id===edge.from&&path[i+1]===edge.to);
+ const point=asset=>small?compact[asset.id]:[asset.x,asset.y,asset.name];
+ const pathHas=(path,edge)=>path?.some((id,i)=>id===edge.from&&path[i+1]===edge.to);
  for(const line of lines){
-  const a=assets.find(x=>x.id===line.from),b=assets.find(x=>x.id===line.to);
+  const [ax,ay]=point(assets.find(x=>x.id===line.from)),[bx,by]=point(assets.find(x=>x.id===line.to));
   const off=line.id==='utility'||(cfg.labOpen&&line.id==='lab-branch');
-  const routes=sources.filter(([key])=>uses(row?.routes[key],line));
+  const routes=sources.filter(([key])=>pathHas(row?.routes[key],line));
   const suppliers=routes.filter(([key])=>row.delivered[key]>0);
   const style=off?'open':suppliers.length===2?'supplied-both':suppliers.length===1?`supplied-${suppliers[0][0]}`:routes.length?'available':'';
-  const mid=a.x+Math.round((b.x-a.x)*.53);
-  svg.append(s('polyline',{points:`${a.x},${a.y} ${mid},${a.y} ${mid},${b.y} ${b.x},${b.y}`,class:'wire '+style}));
-  if(off)textSvg(svg,'ABERTO',mid-30,b.y-8,'edge-tag');
+  const fraction=({'comms-branch':.54,'shop-branch':.49,'lab-branch':.44,solar:.40,battery:.61,main:.65})[line.id]??.53;
+  const mid=ax+Math.round((bx-ax)*fraction);
+  if(off&&line.id==='lab-branch'){
+   svg.append(s('polyline',{points:`${ax},${ay} ${mid},${ay} ${mid},${by}`,class:'wire'}));
+   svg.append(s('polyline',{points:`${mid},${by} ${bx},${by}`,class:'wire open'}));
+  }else svg.append(s('polyline',{points:`${ax},${ay} ${mid},${ay} ${mid},${by} ${bx},${by}`,class:'wire '+style}));
+  if(off){
+   if(small&&line.id==='utility')svgText(svg,'ABERTO',ax+8,ay+31,'edge-tag','start');
+   else svgText(svg,'ABERTO',line.id==='lab-branch'?(mid+bx-(small?50:69))/2:mid,by-(small&&line.id==='lab-branch'?26:9),'edge-tag');
+  }
  }
+ for(const wire of [...svg.querySelectorAll('.wire')].sort((a,b)=>Number(a.classList.length>1)-Number(b.classList.length>1)))svg.append(wire);
+ for(const label of svg.querySelectorAll('.edge-tag'))svg.append(label);
  for(const a of assets){
-  const w=a.id==='pcc'?132:138,x=a.x-w/2,y=a.y-15;
-  svg.append(s('rect',{x,y,width:w,height:30,rx:3,class:a.id===chosen?'selected':''}));
-  const t=s('text',{x:a.x,y:a.y+5,'text-anchor':'middle'});t.textContent=a.name;svg.append(t);
+  const [x,y,label]=point(a),load=a.kind==='load',w=small?(a.id==='bus'?90:100):138,h=small&&load?44:32;
+  const g=s('g',{class:(load?'node load-node':'node')+(a.id===chosen?' selected':'')});
+  if(load){
+   g.setAttribute('role','button');g.setAttribute('tabindex','0');g.setAttribute('aria-label',a.name);g.setAttribute('aria-pressed',String(a.id===chosen));
+   g.addEventListener('click',()=>setLoad(a.id,true));
+   g.addEventListener('keydown',ev=>{if(ev.key==='Enter'||ev.key===' '){ev.preventDefault();setLoad(a.id,true);}});
+  }
+  g.append(s('rect',{x:x-w/2,y:y-h/2,width:w,height:h,rx:6}));
+  svgText(g,label,x,y+4);
+  svg.append(g);
+  if(refocus&&a.id===chosen)g.focus({preventScroll:true});
  }
- const r=$('route');r.replaceChildren();
- if(!row)return;
- const heading=e('strong',`${row.name} · ${reason[row.reason]}`);
- const detail=row.reason==='topology'?'O ramal aberto interrompe o caminho até as fontes locais.':row.reason==='power'?`A bateria teria que fornecer ${fmt(row.needBattery)} kW, mas só restavam ${fmt(row.batteryPowerLeft)} kW no inversor após as cargas de maior prioridade.`:row.reason==='reference'?'Há caminho elétrico, mas falta a referência necessária para energizar a ilha.':row.reason==='energy'?`A bateria teria que fornecer ${fmt(row.needBattery)} kW por 15 min (${fmt(row.needBattery/4)} kWh), mas só restavam ${fmt(row.batteryEnergyLeft)} kWh para esta carga.`:'No primeiro intervalo, a potência entregue cobre a demanda desta carga.';
+ const r=$('route');r.replaceChildren(e('strong',`${row.name} · ${reason[row.reason]}`),e('p',brief(row)));
  const power=e('dl',undefined,'source-power');
  for(const [key,label] of sources){
   const group=e('div');group.append(e('dt',label+' entregou'),e('dd',fmt(row.delivered[key])+' kW'));power.append(group);
  }
  const list=e('ul',undefined,'route-list');
- for(const [key,label] of sources)if(row.routes[key])list.append(e('li',`${label}: ${row.routes[key].map(id=>names[id]).join(' → ')}${row.delivered[key]>0?' (forneceu potência)':' (rota disponível, sem fornecimento)'}`));
- r.append(heading,e('p',detail),power,e('div',list.children.length?'Rotas elétricas disponíveis':'Nenhuma rota elétrica disponível','route-title'));
- if(list.children.length)r.append(list);
+ for(const [key,label] of sources)if(row.routes[key])list.append(e('li',`${label}: ${row.routes[key].map(id=>names[id]).join(' → ')}${row.delivered[key]>0?' (forneceu potência)':' (sem fornecimento)'}`));
+ const evidence=$('evidence');
+ evidence.replaceChildren(e('h3',`${row.name} · ${reason[row.reason]}`),e('p',brief(row)),power,e('h3',list.children.length?'Caminhos consultados no Relate':'Nenhum caminho encontrado no Relate'));
+ if(list.children.length)evidence.append(list);
+}
+function cue(node){
+ if(!matchMedia('(prefers-reduced-motion: reduce)').matches)node.animate([{opacity:.45,transform:'translateY(5px)'},{opacity:1,transform:'none'}],{duration:190,easing:'cubic-bezier(.2,0,0,1)'});
 }
 function draw(){
- const cfg={...scenarios[id],reserve:+$('reserve').value,inverter:+$('inverter').value};
- const r=simulate(db,cfg),next=Math.min(cfg.reserve+1,4),more=simulate(db,{...cfg,reserve:next});
- const duration=x=>x.censored?`Pelo menos ${HORIZON} h`:`${fmt(x.autonomy)} h`;
- $('reserveVal').textContent=`${cfg.reserve} de 4`;$('autonomy').textContent=duration(r);
- $('delta').textContent=next===cfg.reserve?'Todos os packs estão reservados.':`Reservar mais um pack: ${duration(more)} de autonomia das cargas críticas.`;
- $('energy').textContent=`${fmt(r.budget)} kWh`;
- $('params').replaceChildren(...[['Solar na simulação',`${fmt(cfg.solar)} kW`],['Referência da ilha',cfg.forming?'Ativa':'Ausente'],['Ramal do laboratório',cfg.labOpen?'Aberto':'Conectado']].map(([k,v])=>{const d=e('div');d.append(e('dt',k),e('dd',v));return d;}));
- for(const button of $('cases').children)button.setAttribute('aria-pressed',String(button.dataset.id===id));
+ const cfg=mode==='guided'?{...scenarios.isolated,reserve:step===2?pack:2}:{...scenarios[free.id],reserve:free.reserve,inverter:free.inverter};
+ const r=simulate(db,cfg);last={result:r,cfg};
+ if(mode==='guided'){
+  const card=steps[step], row=r.rows.find(item=>item.id===card.load);
+  $('stepLabel').textContent=`PASSO ${step+1} DE ${steps.length} · ${card.tab.toUpperCase()}`;
+  $('stepTitle').textContent=card.title;$('stepText').textContent=card.text;$('metricLabel').textContent=card.label;
+  $('metric').textContent=step===0?card.metric:step===1?`${fmt(row.batteryPowerLeft)} de ${fmt(row.needBattery)} kW`:duration(r);
+  $('metricText').textContent=step===0?card.tip:step===1?'Disponível de quanto a oficina precisa.':`${fmt(r.budget)} kWh na ilha · ${pack} de 4 packs reservados`;
+  $('packAction').hidden=step!==2;
+  $('packAction').textContent=pack===2?'Reservar mais 1 pack':'Voltar para 2 packs reservados';
+  $('back').hidden=step===0;$('next').textContent=step===2?'Explorar outros cenários ›':'Próximo ›';
+  for(const b of document.querySelectorAll('.steps button')){
+   if(+b.dataset.step===step)b.setAttribute('aria-current','step');else b.removeAttribute('aria-current');
+  }
+ }else{
+  const next=Math.min(cfg.reserve+1,4),more=next===cfg.reserve?r:simulate(db,{...cfg,reserve:next});
+  $('reserveVal').textContent=`${cfg.reserve} de 4`;$('autonomy').textContent=duration(r);
+  $('delta').textContent=next===cfg.reserve?'Todos os packs estão reservados.':`Com mais um pack na reserva: ${duration(more)} de autonomia.`;
+  $('energy').textContent=`${fmt(r.budget)} kWh`;$('caseDesc').textContent=scenarios[free.id].desc;
+  $('cases').value=free.id;$('reserve').value=free.reserve;$('inverter').value=free.inverter;
+ }
  $('loads').replaceChildren(...r.rows.map(row=>{
-  const d=e('div',undefined,'loadrow'),b=e('button',row.name);b.type='button';b.dataset.load=row.id;b.setAttribute('aria-pressed',String(row.id===chosen));
-  b.onclick=()=>{chosen=row.id;for(const x of $('loads').querySelectorAll('button'))x.setAttribute('aria-pressed',String(x.dataset.load===chosen));diagram(r,cfg);};
+  const d=e('div',undefined,'loadrow'),b=e('button',row.name);
+  b.type='button';b.dataset.load=row.id;b.setAttribute('aria-pressed',String(row.id===chosen));b.onclick=()=>setLoad(row.id);
   d.append(b,e('span',`${fmt(row.kw)} kW`),e('span',reason[row.reason],`flag ${row.reason==='served'?'ok':''}`));return d;
  }));
+ $('timelineText').textContent=`A bateria começa com ${fmt(r.budget)} kWh e termina com ${fmt(r.timeline.at(-1).energy)} kWh. Cada barra mostra a energia restante após 15 minutos.`;
  $('timeline').replaceChildren(...r.timeline.map(t=>{const n=e('span',undefined,'bar');n.style.height=Math.min(100,t.energy/8*100)+'%';return n;}));
- diagram(r,cfg);$('results').hidden=false;$('status').textContent='';
+ diagram(r,cfg);
+}
+function selectStep(n,focus=false){
+ step=n;chosen=steps[n].load;draw();cue($('story'));
+ if(focus)$('stepTitle').focus({preventScroll:true});
+}
+function navigate(to,focus=false){
+ mode=to;
+ for(const b of document.querySelectorAll('[data-mode]')){
+  if(b.dataset.mode===to)b.setAttribute('aria-current','true');else b.removeAttribute('aria-current');
+ }
+ $('guided').hidden=to!=='guided';$('explore').hidden=to!=='explore';$('metodo').hidden=to!=='method';$('results').hidden=to==='method';
+ if(to==='guided')selectStep(step);
+ if(to==='explore'){chosen=free.load;draw();cue($('explore'));if(focus)$('cases').focus({preventScroll:true});}
+ if(to==='method')cue($('metodo'));
+}
+const menu=document.querySelectorAll('[data-mode]');
+for(const b of menu)b.disabled=true;
+for(const b of document.querySelectorAll('[data-dialog]')){
+ b.onclick=()=>$(b.dataset.dialog).showModal();
 }
 try{
  db=await createGridGraph();
- for(const [key,scenario] of Object.entries(scenarios)){
-  const b=e('button');b.type='button';b.dataset.id=key;b.append(e('strong',scenario.title),e('small',scenario.desc));$('cases').append(b);
-  b.onclick=()=>{id=key;chosen=key==='noReference'?'cold':'lab';$('reserve').value=scenario.reserve;$('inverter').value=scenario.inverter;draw();};
+ for(const b of menu){b.disabled=false;b.onclick=()=>navigate(b.dataset.mode);}
+ const stepNav=document.querySelector('.steps');
+ for(const [i,card] of steps.entries()){
+  const b=e('button');b.type='button';b.dataset.step=i;
+  const num=e('span',String(i+1).padStart(2,'0'));num.setAttribute('aria-hidden','true');
+  b.append(num,e('strong',card.tab));b.onclick=()=>selectStep(i);stepNav.append(b);
  }
- $('reserve').oninput=draw;$('inverter').onchange=draw;draw();
+ for(const [key,scenario] of Object.entries(scenarios)){
+  const opt=e('option',scenario.title);opt.value=key;$('cases').append(opt);
+ }
+ $('cases').onchange=()=>{
+  const id=$('cases').value,cfg=scenarios[id];
+  free={id,reserve:cfg.reserve,inverter:cfg.inverter,load:({evening:'cold',isolated:'lab',daylight:'cold',noReference:'cold'})[id]};
+  chosen=free.load;draw();cue($('network'));
+ };
+ $('reserve').oninput=()=>{free.reserve=+$('reserve').value;draw();};
+ $('inverter').onchange=()=>{free.inverter=+$('inverter').value;draw();};
+ $('next').onclick=()=>step<steps.length-1?selectStep(step+1,true):navigate('explore',true);
+ $('back').onclick=()=>selectStep(step-1,true);
+ $('packAction').onclick=()=>{pack=pack===2?3:2;draw();cue(document.querySelector('.story .impact'));};
+ mobile.addEventListener('change',()=>{if(last&&mode!=='method')diagram(last.result,last.cfg);});
+ navigate('guided');$('status').hidden=true;
 }catch(err){$('status').textContent='Não foi possível abrir a simulação: '+err.message;}

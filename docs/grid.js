@@ -38,10 +38,10 @@ export const branchNames={
 };
 export const baselineOpen=['health-feed','civic-feed','health-tie','tech-tie','sensors-branch'];
 export const scenarios={
- evening:{title:'Falta ao anoitecer',desc:'Solar zerado; a bateria sustenta as cargas prioritárias.',solar:0,reserve:2,inverter:3,labOpen:false,forming:true},
- isolated:{title:'Setor Técnico isolado',desc:'O laboratório fica sem caminho, mesmo com energia sobrando.',solar:0,reserve:2,inverter:3,labOpen:true,forming:true},
- daylight:{title:'Falta durante o dia',desc:'A geração solar divide o atendimento com a bateria.',solar:1.5,reserve:2,inverter:3,labOpen:false,forming:true},
- noReference:{title:'Sem referência de rede',desc:'O solar não mantém a ilha sozinho no modelo.',solar:1.5,reserve:2,inverter:3,labOpen:false,forming:false},
- reroute:{title:'Resgate por outra rede',desc:'A rede Saúde está alimentada. Feche as duas interligações para levar energia ao Setor Técnico sem fechar a alimentação principal.',solar:4,reserve:1,inverter:6,openLines:['lab-branch','civic-feed','health-tie','tech-tie'],forming:true},
+ evening:{title:'Falta ao anoitecer',desc:'Solar zerado; a bateria sustenta as cargas prioritárias.',solar:0,capacity:4,inverter:3,labOpen:false,forming:true},
+ isolated:{title:'Setor Técnico isolado',desc:'O laboratório fica sem caminho, mesmo com energia sobrando.',solar:0,capacity:4,inverter:3,labOpen:true,forming:true},
+ daylight:{title:'Falta durante o dia',desc:'A geração solar divide o atendimento com a bateria.',solar:1.5,capacity:4,inverter:3,labOpen:false,forming:true},
+ noReference:{title:'Sem referência de rede',desc:'O solar não mantém a ilha sozinho no modelo.',solar:1.5,capacity:4,inverter:3,labOpen:false,forming:false},
+ reroute:{title:'Resgate por outra rede',desc:'A rede Saúde está alimentada. Feche as duas interligações para levar energia ao Setor Técnico sem fechar a alimentação principal.',solar:4,capacity:6,inverter:6,openLines:['lab-branch','civic-feed','health-tie','tech-tie'],forming:true},
 };
 export const kw=v=>Number(v.toFixed(2));

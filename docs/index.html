@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#0b201f">
   <title>Ilha Verde · Microrrede simulada</title>
   <meta name="description" content="Simule uma falta de energia e descubra o que a microrrede pode manter ligado.">
-  <link rel="stylesheet" href="style.css?v=6.1">
+  <link rel="stylesheet" href="style.css?v=7">
 </head>
 <body class="map-app">
 <a class="skip" href="#network">Pular para o mapa</a>
@@ -15,7 +15,7 @@
   <nav aria-label="Menu da simulação">
     <button type="button" data-mode="guided" aria-current="true">Guia</button>
     <button type="button" data-mode="explore" aria-haspopup="dialog">Cenários</button>
-    <button type="button" data-dialog="methodDialog" aria-haspopup="dialog">Sobre</button>
+    <button type="button" data-dialog="classDialog" aria-haspopup="dialog">Aula</button>
   </nav>
 </header>
 <main class="map-layout" id="laboratorio">
@@ -25,8 +25,9 @@
       <div class="map-tools"><button id="openSwitches" class="map-legend" type="button" aria-haspopup="dialog">Chaves</button><button type="button" class="map-legend" data-dialog="legendDialog" aria-haspopup="dialog">Legenda</button></div>
     </div>
     <svg id="network" role="group" tabindex="-1" aria-labelledby="svg-title"></svg>
-    <div class="map-key" aria-hidden="true"><span>Toque em uma fonte ou carga. Use Chaves para ligar as redes.</span><span>SEM CONEXÃO REAL</span></div>
+    <div class="map-key" aria-hidden="true"><span>Toque nas chaves desenhadas nas linhas para abrir ou fechar os ramais.</span><span>SEM CONEXÃO REAL</span></div>
   </div>
+  <p id="switchAnnouncement" class="sr-only" role="status"></p>
   <p id="status" role="status">Carregando a simulação…</p>
   <noscript><p>Ative o JavaScript para usar o mapa. O <a href="guide.html">guia</a> funciona sem JavaScript.</p></noscript>
   <section id="guided" class="map-dock" aria-labelledby="stepTitle" hidden>
@@ -41,14 +42,16 @@
       <button type="button" class="map-link" data-dialog="detailDialog" aria-haspopup="dialog">Ver evidência</button>
       <button type="button" id="back" hidden aria-label="Passo anterior">‹</button>
       <button type="button" id="next" class="primary">Próximo ›</button>
-      <button type="button" id="packAction" class="primary" hidden></button>
+      <button type="button" id="capacityAction" class="primary" hidden></button>
     </div>
   </section>
   <section class="map-dock" id="inspect" aria-label="Carga selecionada" hidden>
     <p class="kicker" id="scenarioName"></p>
     <div id="route" role="status"></div>
+    <details class="lesson-panel" id="lessonPanel" hidden><summary id="lessonLabel"></summary><p id="lessonPrompt"></p><details><summary>Ver resposta esperada</summary><p id="lessonAnswer"></p></details></details>
     <div class="seek"><label for="seek">Avançar no tempo</label><input type="range" id="seek" min="0" max="31" value="0" step="1"><output id="timecode" for="seek"></output></div>
     <div class="map-actions">
+      <button type="button" id="resetLesson" hidden>Reiniciar aula</button>
       <button type="button" data-dialog="statsDialog" aria-haspopup="dialog">Cargas e energia</button>
       <button type="button" class="primary" data-dialog="detailDialog" aria-haspopup="dialog">Ver evidência</button>
     </div>
@@ -64,14 +67,14 @@
         <details class="submenu">
           <summary>Ajustar bateria e inversor</summary>
           <div class="adjust">
-            <div><label for="reserve">Packs reservados para troca <output id="reserveVal" for="reserve"></output></label><input id="reserve" type="range" min="0" max="4" step="1" value="2"><p>Cada pack reservado retira 2 kWh úteis da microrrede.</p></div>
+            <div><label for="capacity">Capacidade útil da bateria <output id="capacityVal" for="capacity"></output></label><input id="capacity" type="range" min="0" max="16" step="0.5" value="4"></div>
             <div><label for="inverter">Potência máxima da bateria</label><select id="inverter"><option value="1">1 kW</option><option value="2">2 kW</option><option value="3" selected>3 kW</option><option value="4">4 kW</option><option value="6">6 kW</option></select></div>
           </div>
         </details>
       </div>
       <div class="explore-metrics" aria-live="polite">
         <div><span>Autonomia crítica</span><strong id="autonomy"></strong><small>Refrigeração e comunicações juntas</small></div>
-        <div><span>Energia disponível na bateria</span><strong id="energy"></strong><small id="delta"></small></div>
+        <div><span>Energia disponível na bateria</span><strong id="energy"></strong><small>Energia no início do cenário</small></div>
       </div>
     </section>
 
@@ -93,6 +96,12 @@
       </div>
 
 </dialog>
+<dialog id="classDialog" aria-labelledby="classTitle">
+  <div class="dialog-head"><div><p class="kicker">ROTEIROS DE AULA</p><h2 id="classTitle">Preveja, teste e explique</h2></div><form method="dialog"><button type="submit" autofocus aria-label="Fechar aulas">Fechar</button></form></div>
+  <p>Escolha uma atividade. Antes de tocar nas chaves, anote o que você acha que vai acontecer. Depois, confira no mapa e em <strong>Ver evidência</strong>.</p>
+  <div class="lesson-picker" id="lessonPicker"></div>
+  <button type="button" id="methodFromClass">Entenda o modelo e seus limites</button>
+</dialog>
 <dialog id="methodDialog" aria-labelledby="methodTitle">
   <div class="dialog-head"><div><p class="kicker">MICRORREDE SOLAR + BATERIA</p><h2 id="methodTitle">Como a ilha decide o que ligar</h2></div><form method="dialog"><button type="submit" autofocus>Fechar</button></form></div>
       <ol>
@@ -108,7 +117,7 @@
 </dialog>
 <dialog id="legendDialog" aria-labelledby="legendTitle">
   <div class="dialog-head"><div><p class="kicker">MAPA DA ENERGIA</p><h2 id="legendTitle">O que cada linha mostra</h2></div><form method="dialog"><button type="submit" aria-label="Fechar legenda" autofocus>Fechar</button></form></div>
-  <p>O destaque se refere à carga selecionada no intervalo indicado no mapa.</p>
+  <p>Toque nas chaves sobre as linhas: o contato inclinado indica chave aberta; o traço reto indica chave fechada. O destaque de cor indica a fonte que entrega potência à carga selecionada.</p>
   <ul class="legend"><li class="pv">Solar fornecendo</li><li class="bess">Bateria fornecendo</li><li class="mixed">As duas fontes fornecendo</li><li class="connected">Há caminho, mas esta fonte não forneceu</li><li class="disconnected">Conexão aberta: a energia não passa</li></ul>
 </dialog>
 <dialog id="detailDialog" aria-labelledby="detailTitle">
@@ -130,6 +139,6 @@
   <div class="dialog-head"><div><p class="kicker">AJUSTES DA SIMULAÇÃO</p><h2 id="assetTitle"></h2></div><form method="dialog"><button type="submit" autofocus>Fechar</button></form></div>
   <div id="assetBody"></div>
 </dialog>
-<script type="module" src="app.js?v=6"></script>
+<script type="module" src="app.js?v=7"></script>
 </body>
 </html>

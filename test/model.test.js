@@ -11,9 +11,9 @@ test('reachable 4 kW load is blocked by power, not connectivity',()=>{
  const r=simulate(db,scenarios.isolated);assert.equal(at(r,'shop').reason,'power');assert.deepEqual(at(r,'shop').path,['bess','bus','shop']);
  assert.equal(at(r,'lab').reason,'topology');
 });
-test('pack reservation changes 2 kW critical autonomy from 2h to 1h',()=>{
+test('battery capacity changes 2 kW critical autonomy from 2h to 1h',()=>{
  const cfg=scenarios.isolated;
- const a=simulate(db,cfg),b=simulate(db,{...cfg,reserve:3});
+ const a=simulate(db,cfg),b=simulate(db,{...cfg,capacity:2});
  assert.equal(a.budget,4);assert.equal(a.autonomy,2);
  assert.equal(b.budget,2);assert.equal(b.autonomy,1);
 });
@@ -23,11 +23,11 @@ test('PV shares load but cannot establish the island reference in this model',()
  assert.equal(at(simulate(db,scenarios.noReference),'cold').reason,'reference');
 });
 test('no energy allocated to the grid means critical interruption at night',()=>{
- const r=simulate(db,{...scenarios.isolated,reserve:4});assert.equal(r.autonomy,0);assert.equal(at(r,'cold').reason,'energy');assert.equal(r.timeline[0].energy,0);
+ const r=simulate(db,{...scenarios.isolated,capacity:0});assert.equal(r.autonomy,0);assert.equal(at(r,'cold').reason,'energy');assert.equal(r.timeline[0].energy,0);
 });
-test('energy and inverter constraints hold in all reserve and scenario combinations',()=>{
- for(const cfg of Object.values(scenarios))for(let reserve=0;reserve<=4;reserve++){
-  const r=simulate(db,{...cfg,reserve});
+test('energy and inverter constraints hold in all battery capacity and scenario combinations',()=>{
+ for(const cfg of Object.values(scenarios))for(let capacity=0;capacity<=16;capacity+=2){
+  const r=simulate(db,{...cfg,capacity});
   let prev=r.budget;
   for(const row of r.timeline){
    assert.ok(row.energy>=0&&row.energy<=prev+1e-9);
@@ -74,14 +74,14 @@ test('manual load off keeps its route and saves energy',()=>{
  assert.equal(r.timeline[0].energy,3.88);
  assert.equal(r.autonomy,0); // Both critical loads must be active.
 });
-test('pack count and time snapshots reflect the selected interval',()=>{
- const r=simulate(db,{...scenarios.isolated,packCount:5,reserve:3});
+test('time snapshots reflect the selected interval',()=>{
+ const r=simulate(db,{...scenarios.isolated,capacity:4});
  assert.equal(r.budget,4);
  assert.equal(r.snapshots.length,32);
  assert.equal(r.snapshots[7].energyBefore,0.5);
  assert.equal(r.snapshots[8].energyBefore,0);
  assert.equal(r.snapshots[8].rows.find(l=>l.id==='cold').reason,'energy');
- assert.equal(simulate(db,{...scenarios.isolated,packCount:0,reserve:0}).budget,0);
+ assert.equal(simulate(db,{...scenarios.isolated,capacity:0}).budget,0);
 });
 
 test('two interties restore the lab through a different path while its main feed stays open',()=>{

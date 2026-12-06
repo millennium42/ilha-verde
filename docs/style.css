@@ -266,3 +266,20 @@ dialog p{font-size:.93rem;color:var(--muted)}
  .map-dock .steps{flex-wrap:wrap}
  .map-dock .impact{min-width:0;overflow-wrap:anywhere}
 }
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.map-dock #capacityAction{margin-top:0}
+.map-switch{cursor:pointer;outline:none}
+.map-switch .hit{fill:transparent;pointer-events:all}
+.map-switch .switch-chip{fill:#173725;stroke:#ceeac6;stroke-width:1.2}
+.map-switch.is-open .switch-chip{fill:#4a3027;stroke:#ffc0aa}
+.map-switch .switch-contact{fill:none;stroke:#ceeac6;stroke-width:1.75;stroke-linecap:round;pointer-events:none}
+.map-switch .switch-terminal{fill:#ceeac6;pointer-events:none}
+.map-switch.is-open .switch-contact{stroke:#ffc0aa}
+.map-switch.is-open .switch-terminal{fill:#ffc0aa}
+.map-switch:is(:hover,:focus-visible) .switch-chip{stroke:#d9f4ff;stroke-width:2.5;fill:#334f48}
+.lesson-picker{display:grid;gap:8px;margin:12px 0}
+.lesson-panel{border:1px solid var(--map-line);border-radius:8px;padding:0 9px;color:var(--map-muted);font-size:.82rem}
+.lesson-panel>summary{min-height:38px;padding:8px 0;color:var(--lime);font-weight:700}
+.lesson-panel p{margin:0 0 6px}
+.lesson-panel details{margin-bottom:8px}
+@media(max-width:420px){.map-dock .map-actions{flex-wrap:wrap}.map-dock #resetLesson{margin-right:auto}}

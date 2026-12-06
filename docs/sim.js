@@ -1,11 +1,11 @@
-import {assets,kw,baselineOpen} from './grid.js?v=6';
+import {assets,kw,baselineOpen} from './grid.js?v=7';
 const loads=assets.filter(a=>a.kind==='load').sort((a,b)=>a.priority-b.priority);
-export const STEP=0.25, HORIZON=8, PACKS=4, PACK_KWH=2;
+export const STEP=0.25, HORIZON=8, DEFAULT_CAPACITY=4;
 export function openConnections(cfg){
  return [...new Set(['utility',...(cfg.openLines??([...baselineOpen,...(cfg.labOpen?['lab-branch']:[])]))])];
 }
 export function simulate(topology,cfg){
- const budget=Math.max(0,(cfg.packCount??PACKS)-cfg.reserve)*PACK_KWH;
+ const budget=Math.max(0,cfg.capacity??DEFAULT_CAPACITY);
  const raw=topology.routes(openConnections(cfg));
  const disabled=new Set(cfg.disabledLoads??[]);
  const paths=new Map(),solarPaths=new Map();

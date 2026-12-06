@@ -1,6 +1,6 @@
-import {assets,lines,scenarios,branchFor,branchNames} from './grid.js?v=6';
-import {createGridGraph} from './graph.js?v=6';
-import {simulate,HORIZON,openConnections} from './sim.js?v=6';
+import {assets,lines,scenarios,branchFor,branchNames} from './grid.js?v=7';
+import {createGridGraph} from './graph.js?v=7';
+import {simulate,HORIZON,openConnections} from './sim.js?v=7';
 const $=id=>document.getElementById(id),fmt=n=>n.toLocaleString('pt-BR',{maximumFractionDigits:2});
 const e=(tag,t,cls)=>{const n=document.createElement(tag);if(t!==undefined)n.textContent=t;if(cls)n.className=cls;return n;};
 const s=(tag,attrs)=>{const n=document.createElementNS('http://www.w3.org/2000/svg',tag);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,v);return n;};
@@ -10,9 +10,25 @@ const sources=[['pv','Solar'],['bess','Bateria']];
 const steps=[
  {tab:'Caminho',load:'lab',title:'Por que o laboratório apagou?',text:'A alimentação do Setor Técnico está aberta. A energia não chega ao laboratório.',metric:'Sem caminho',label:'LABORATÓRIO',tip:'Ramal aberto'},
  {tab:'Potência',load:'shop',title:'Por que a oficina não liga?',text:'Tem caminho. A refrigeração e as comunicações usam parte da potência antes da oficina.',label:'POTÊNCIA DISPONÍVEL PARA A OFICINA'},
- {tab:'Autonomia',load:'cold',title:'Quanto tempo a ilha aguenta?',text:'Reserve mais um pack para troca e veja quanto tempo a ilha perde.',label:'AUTONOMIA DAS CARGAS CRÍTICAS'},
+ {tab:'Autonomia',load:'cold',title:'Quanto tempo a ilha aguenta?',text:'Compare a duração com 4 kWh e com 2 kWh, sem mudar a potência do inversor.',label:'AUTONOMIA DAS CARGAS CRÍTICAS'},
 ];
 const mobile=matchMedia('(max-width: 690px)');
+const lessons={
+ path:{title:'1. Encontre outra rota',id:'reroute',load:'lab',prompt:'A entrada do Setor Técnico está aberta. Feche, no mapa, a interligação Saúde → Comunitária e depois Comunitária → Setor Técnico. Em que momento o laboratório recebe energia?',answer:'Só depois da segunda interligação. O Relate mostra a rota Saúde → Comunitária → Setor Técnico → Laboratório, sem fechar a alimentação principal.'},
+ power:{title:'2. Separe caminho de potência',id:'isolated',load:'shop',prompt:'A oficina precisa de 4 kW. Antes de mexer, veja se há caminho. Em Cenários, ajuste o inversor de 3 para 6 kW. O que mudou: o caminho ou o limite de potência?',answer:'O caminho permanece. A 3 kW faltava potência após as cargas prioritárias; a 6 kW de limite, a oficina pode receber 4 kW no intervalo inicial.'},
+ autonomy:{title:'3. Calcule a autonomia',id:'isolated',load:'cold',prompt:'Com 4 kWh, sem sol, por quanto tempo duas cargas que somam 2 kW podem operar juntas? Toque na bateria para reduzir para 2 kWh e use a barra de tempo para conferir.',answer:'4 kWh ÷ 2 kW = 2 h; 2 kWh ÷ 2 kW = 1 h. A potência da carga não mudou, só a energia disponível.'},
+};
+let lesson=null;
+function beginLesson(key){
+ lesson=key;
+ const l=lessons[key];
+ free={...preset(l.id),load:l.load};
+ tick=0;
+ $('lessonLabel').textContent=l.title;$('lessonPrompt').textContent=l.prompt;$('lessonAnswer').textContent=l.answer;
+ $('lessonPanel').open=true;$('lessonPanel').querySelector('details').open=false;
+ if($('classDialog').open)$('classDialog').close();
+ navigate('explore');
+}
 const compact={
  grid:[52,49,'Rede externa'],pcc:[171,49,'Entrada'],bus:[171,130,'Barramento'],
  bess:[54,130,'Bateria'],pv:[54,208,'Solar'],
@@ -52,18 +68,38 @@ function terrain(svg,small){
  svg.append(map);
 }
 const feeder=branchFor;
-let mode='guided',step=0,pack=2,chosen='lab',db,last,returnAsset=null;
+const lineLabels={...branchNames,...Object.fromEntries(Object.entries(feeder).map(([load,edge])=>[edge,`Ramal: ${names[load]}`]))};
+const switchY={small:{'health-feed':276,'civic-feed':366,'lab-branch':485,'health-tie':367,'tech-tie':484},wide:{'health-feed':212,'civic-feed':332,'lab-branch':452,'health-tie':332,'tech-tie':452}};
+function mapSwitch(line,x,y,open,small){
+ const g=s('g',{class:`map-switch ${open?'is-open':'is-closed'}`,tabindex:0,role:'button','data-switch':line.id,
+  'aria-label':`${open?'Fechar':'Abrir'} chave: ${lineLabels[line.id]}`,'aria-description':open?'Chave aberta':'Chave fechada',transform:`translate(${x},${y})`});
+ const size=small?20:22;
+ const hover=s('title',{});hover.textContent=`${lineLabels[line.id]} · ${open?'Aberta':'Fechada'}`;g.append(hover);
+ g.append(s('circle',{r:small?25:25,class:'hit'}),s('rect',{x:-size/2-2,y:-size/2-2,width:size+4,height:size+4,rx:6,class:'switch-chip'}));
+ g.append(s('path',{d:open?'M-7 4h3m8 0h3M-4 4l8-7':'M-7 0H7',class:'switch-contact'}));
+ g.append(s('circle',{cx:-5,cy:open?4:0,r:1.7,class:'switch-terminal'}),s('circle',{cx:5,cy:open?4:0,r:1.7,class:'switch-terminal'}));
+ const activate=()=>{
+  editFree(switchPatch(line.id));
+  $('switchAnnouncement').textContent=`${lineLabels[line.id]}: chave ${open?'fechada':'aberta'}.`;
+  $('network').querySelector(`[data-switch="${line.id}"]`)?.focus({preventScroll:true});
+ };
+ g.addEventListener('click',activate);
+ g.addEventListener('keydown',ev=>{if(ev.key==='Enter'||ev.key===' '){ev.preventDefault();activate();}});
+ return g;
+}
+
+let mode='guided',step=0,capacity=4,chosen='lab',db,last,returnAsset=null;
 let tick=0;
 function preset(id){
  const cfg=scenarios[id];
- return {...cfg,id,packCount:4,openLines:openConnections(cfg).filter(id=>id!=='utility'),disabledLoads:[],load:({evening:'cold',isolated:'lab',daylight:'cold',noReference:'cold',reroute:'lab'})[id]};
+ return {...cfg,id,openLines:openConnections(cfg).filter(id=>id!=='utility'),disabledLoads:[],load:({evening:'cold',isolated:'lab',daylight:'cold',noReference:'cold',reroute:'lab'})[id]};
 }
 let free=preset('isolated');
 const stamp=n=>`${Math.floor(n/4)}:${String((n%4)*15).padStart(2,'0')}`;
 const shown=()=>last.result.snapshots[mode==='guided'?0:tick];
 function editFree(patch){
  if(mode==='guided'){
-  free={...preset('isolated'),reserve:last.cfg.reserve,load:chosen};
+  free={...preset('isolated'),capacity:last.cfg.capacity,load:chosen};
   tick=0;
  }
  Object.assign(free,patch,{custom:true});
@@ -81,31 +117,20 @@ function assetModal(id){
  body.replaceChildren();
  if(id==='bess'||id==='pv'){
   const current=last.cfg;
-  const label=e('label',id==='bess'?'Packs reservados para troca':'Geração solar constante');
-  const input=e('input');input.type='range';input.id='assetRange';input.min='0';
-  input.max=id==='bess'?(current.packCount??4):'6';input.step=id==='bess'?'1':'0.5';input.value=id==='bess'?current.reserve:current.solar;label.htmlFor=input.id;
+  const battery=id==='bess',label=e('label',battery?'Capacidade útil da bateria':'Geração solar constante');
+  const input=e('input');input.type='range';input.id='assetRange';input.min='0';input.max=battery?'16':'6';input.step='0.5';
+  input.value=battery?current.capacity:current.solar;label.htmlFor=input.id;
   const out=e('output');
-  const update=()=>{out.textContent=id==='bess'?`${input.value} de ${input.max} packs · ${(Number(input.max)-Number(input.value))*2} kWh para a ilha`:`${fmt(Number(input.value))} kW`;input.setAttribute('aria-valuetext',out.textContent);};
+  const update=()=>{out.textContent=`${fmt(Number(input.value))} ${battery?'kWh':'kW'}`;input.setAttribute('aria-valuetext',out.textContent);};
   update();
-  input.oninput=()=>{editFree(id==='bess'?{reserve:+input.value}:{solar:+input.value});update();};
-  const toggle=e('button',id==='bess'?'':'Desligar geração solar');
+  input.oninput=()=>{editFree(battery?{capacity:+input.value}:{solar:+input.value});update();};
+  const toggle=e('button','Desligar geração solar');
   const refresh=()=>{toggle.textContent=last.cfg.solar>0?'Desligar geração solar':'Ligar geração solar (1,5 kW)';};
-  if(id==='pv'){
+  if(!battery){
    toggle.type='button';refresh();
    toggle.onclick=()=>{const value=last.cfg.solar>0?0:1.5;editFree({solar:value});input.value=value;update();refresh();};
   }
-  if(id==='bess'){
-   const totalLabel=e('label','Total de packs instalados'),total=e('input'),totalOut=e('output');
-   total.type='range';total.id='totalPacks';totalLabel.htmlFor=total.id;total.min='0';total.max='8';total.step='1';total.value=current.packCount??4;totalOut.textContent=total.value;
-   total.oninput=()=>{
-    const n=+total.value;
-    const reserve=Math.min(n,+input.value);
-    input.max=n;input.value=reserve;totalOut.textContent=n;
-    editFree({packCount:n,reserve});update();
-   };
-   body.append(totalLabel,total,totalOut);
-  }
-  body.append(label,input,out,e('p',id==='bess'?'Cada pack reservado deixa de fornecer 2 kWh à microrrede.':'O valor fica fixo ao longo das oito horas simuladas.','muted'));
+  body.append(label,input,out,e('p',battery?'A simulação começa com essa energia disponível. O limite de potência do inversor é configurado separadamente.':'O valor fica fixo ao longo das oito horas simuladas.','muted'));
   if(id==='pv')body.append(toggle);
  } else {
   body.append(e('p','Aberta interrompe a passagem. Fechada permite a passagem, mas não garante energia. A rede externa fica isolada nesta simulação.'));
@@ -156,12 +181,13 @@ function setLoad(id,refocus=false){
 function diagram(result,cfg,refocus=false){
  const svg=$('network'),small=mobile.matches,title=s('title',{id:'svg-title'});
  svg.setAttribute('viewBox',small?'0 0 354 630':'0 0 1120 592');
- title.textContent='Mapa elétrico simulado. Selecione uma carga para ver o fornecimento.';
+ title.textContent='Mapa elétrico simulado. Acione as chaves nas linhas ou selecione uma carga para inspecionar.';
  svg.replaceChildren(title);
  terrain(svg,small);
  const current=shown(),row=current.rows.find(l=>l.id===chosen);
  const open=new Set(openConnections(cfg));
  $('phase').textContent=`Intervalo ${stamp(mode==='guided'?0:tick)}–${stamp((mode==='guided'?0:tick)+1)}`;
+ const switches=[];
  const point=asset=>(small?compact:wide)[asset.id];
  const pathHas=(path,edge)=>path?.some((id,i)=>id===edge.from&&path[i+1]===edge.to);
  for(const line of lines){
@@ -179,17 +205,12 @@ function diagram(result,cfg,refocus=false){
   const wireClass='wire '+style+(tie?' tie':'');
   const poly=s('polyline',{points:`${ax},${ay} ${mid},${ay} ${mid},${by} ${bx},${by}`,class:wireClass,'data-edge':line.id});
   svg.append(poly);
-  if(off){
-   if(line.id==='utility'){
-    if(small)svgText(svg,'ABERTO',(ax+bx)/2,by-15,'edge-tag');
-    else svgText(svg,'ABERTO',(ax+bx)/2,by-12,'edge-tag');
-   }else if(tie){
-    svgText(svg,'×',ax+7,(ay+by)/2,'switch-mark','start');
-   }else if(sector){
-    svgText(svg,'×',mid-4,by-13,'switch-mark');
-   }else{
-    svgText(svg,'×',(mid+bx-(small?44:67))/2,by-8,'switch-mark');
-   }
+  if(lineLabels[line.id]){
+   const sy=(switchY[small?'small':'wide'])[line.id]??by;
+   const sx=tie?mid:sector?mid:Math.min(bx-(small?73:115),Math.max(mid+11,ax+20));
+   switches.push(mapSwitch(line,sx,sy,off,small));
+  }else if(off&&line.id==='utility'){
+   svgText(svg,'ABERTO',(ax+bx)/2,by-(small?15:12),'edge-tag');
   }
  }
  for(const wire of [...svg.querySelectorAll('.wire')].sort((a,b)=>Number(a.classList.length>1)-Number(b.classList.length>1)))svg.append(wire);
@@ -201,7 +222,7 @@ function diagram(result,cfg,refocus=false){
   const g=s('g',{class:(usable?'node load-node':'node')+(a.id===chosen?' selected':''),'data-asset':a.id});
   if(usable){
   g.setAttribute('role','button');g.setAttribute('tabindex','0');
-  g.setAttribute('aria-label',load?a.name:a.id==='bess'?'Ajustar packs de bateria':a.id==='pv'?'Ajustar geração solar':`Ramais da rede: ${a.name}`);
+  g.setAttribute('aria-label',load?a.name:a.id==='bess'?'Ajustar capacidade da bateria':a.id==='pv'?'Ajustar geração solar':`Ramais da rede: ${a.name}`);
   if(load){
    g.setAttribute('aria-description',state.reason==='served'?'Com energia':reason[state.reason]);
    g.setAttribute('aria-pressed',String(a.id===chosen));
@@ -221,10 +242,11 @@ function diagram(result,cfg,refocus=false){
    svgText(g,active?'• Com energia':'× Sem energia',x+(!small&&icons[a.id]?9:0),y+13,active?'node-on':'node-off');
   }
   if(a.id==='pv')svgText(g,`${fmt(cfg.solar)} kW`,x+(small?8:9),y+13,'node-on');
-  if(a.id==='bess')svgText(g,`${(cfg.packCount??4)-cfg.reserve} packs na ilha`,x+(small?8:9),y+13,'node-on');
+  if(a.id==='bess')svgText(g,`${fmt(current.energyBefore)} kWh`,x+(small?8:9),y+13,'node-on');
   svg.append(g);
   if(refocus&&a.id===chosen)g.focus({preventScroll:true});
  }
+ svg.append(...switches);
  $('detailTitle').textContent=row.name;
  const manual=(cfg.disabledLoads??[]).includes(row.id);
  $('loadCommandState').textContent=manual?'Comando desligado':'Comando ligado';
@@ -253,27 +275,25 @@ function cue(node){
  if(!matchMedia('(prefers-reduced-motion: reduce)').matches)node.animate([{opacity:.45,transform:'translateY(5px)'},{opacity:1,transform:'none'}],{duration:190,easing:'cubic-bezier(.2,0,0,1)'});
 }
 function draw(){
- const cfg=mode==='guided'?{...scenarios.isolated,reserve:step===2?pack:2}:free;
+ const cfg=mode==='guided'?{...scenarios.isolated,capacity:step===2?capacity:4}:free;
  const r=simulate(db,cfg);last={result:r,cfg};
  if(mode==='guided'){
   const card=steps[step], row=r.rows.find(item=>item.id===card.load);
   $('stepLabel').textContent=`PASSO ${step+1} DE ${steps.length}`;
   $('stepTitle').textContent=card.title;$('stepText').textContent=card.text;$('metricLabel').textContent=card.label;
   $('metric').textContent=step===0?card.metric:step===1?`${fmt(row.batteryPowerLeft)} de ${fmt(row.needBattery)} kW`:duration(r);
-  $('metricText').textContent=step===0?card.tip:step===1?'Disponível no inversor':`${pack} de 4 packs reservados`;
-  $('packAction').hidden=step!==2;
-  $('packAction').textContent=pack===2?'Reservar mais 1 pack':'Voltar para 2 packs reservados';
+  $('metricText').textContent=step===0?card.tip:step===1?'Disponível no inversor':`${fmt(cfg.capacity)} kWh na bateria`;
+  $('capacityAction').hidden=step!==2;
+  $('capacityAction').textContent=capacity===4?'Testar com 2 kWh':'Voltar a 4 kWh';
   $('back').hidden=step===0;$('next').hidden=step===2;
   for(const b of document.querySelectorAll('.steps button')){
    if(+b.dataset.step===step)b.setAttribute('aria-current','step');else b.removeAttribute('aria-current');
   }
  }else{
-  const next=Math.min(cfg.reserve+1,cfg.packCount??4),more=next===cfg.reserve?r:simulate(db,{...cfg,reserve:next});
   $('scenarioName').textContent=scenarios[free.id].title+(free.custom?' · Ajustado':'');
-  $('reserveVal').textContent=`${cfg.reserve} de ${cfg.packCount??4}`;$('autonomy').textContent=duration(r);
-  $('delta').textContent=next===cfg.reserve?'Todos os packs estão reservados.':`Com mais um pack na reserva: ${duration(more)} de autonomia.`;
+  $('autonomy').textContent=duration(r);
   $('energy').textContent=`${fmt(r.budget)} kWh`;$('caseDesc').textContent=scenarios[free.id].desc;
-  $('cases').value=free.id;$('reserve').max=free.packCount??4;$('reserve').value=free.reserve;$('inverter').value=free.inverter;
+  $('cases').value=free.id;$('capacity').value=free.capacity;$('capacityVal').textContent=`${fmt(free.capacity)} kWh`;$('inverter').value=free.inverter;
  }
  updateTime();
  $('timelineText').textContent=`A bateria começa com ${fmt(r.budget)} kWh e termina com ${fmt(r.timeline.at(-1).energy)} kWh. Cada barra mostra a energia restante após 15 minutos.`;
@@ -301,6 +321,7 @@ function navigate(to,focus=false){
  for(const b of document.querySelectorAll('[data-mode]')){
   if(b.dataset.mode===to)b.setAttribute('aria-current','true');else b.removeAttribute('aria-current');
  }
+ $('lessonPanel').hidden=to!=='explore'||!lesson;$('resetLesson').hidden=to!=='explore'||!lesson;
  $('guided').hidden=to!=='guided';$('inspect').hidden=to!=='explore';$('results').hidden=false;
  if(to==='guided')selectStep(step);
  if(to==='explore'){chosen=free.load;draw();if(focus)$('scenarioDialog').showModal();}
@@ -312,6 +333,11 @@ for(const b of document.querySelectorAll('[data-dialog]')){
 }
 try{
  db=await createGridGraph();
+ for(const [key,lesson] of Object.entries(lessons)){
+  const b=e('button',lesson.title);b.type='button';b.onclick=()=>beginLesson(key);$('lessonPicker').append(b);
+ }
+ $('resetLesson').onclick=()=>{if(lesson)beginLesson(lesson);};
+ $('methodFromClass').onclick=()=>{$('classDialog').close();$('methodDialog').showModal();};
  $('seek').oninput=()=>{tick=+$('seek').value;updateTime();};
  $('toggleLoad').onclick=()=>{
   const disabled=last.cfg.disabledLoads??[];
@@ -337,14 +363,14 @@ try{
  }
  $('cases').onchange=()=>{
   const id=$('cases').value;
-  free=preset(id);tick=0;
+  free=preset(id);tick=0;lesson=null;$('lessonPanel').hidden=true;$('resetLesson').hidden=true;
   chosen=free.load;draw();cue($('network'));
  };
- $('reserve').oninput=()=>{free.reserve=+$('reserve').value;draw();};
+ $('capacity').oninput=()=>{free.capacity=+$('capacity').value;draw();};
  $('inverter').onchange=()=>{free.inverter=+$('inverter').value;draw();};
  $('next').onclick=()=>step<steps.length-1?selectStep(step+1,true):navigate('explore',true);
  $('back').onclick=()=>selectStep(step-1,true);
- $('packAction').onclick=()=>{pack=pack===2?3:2;draw();cue(document.querySelector('.story .impact'));};
+ $('capacityAction').onclick=()=>{capacity=capacity===4?2:4;draw();cue(document.querySelector('.story .impact'));};
  mobile.addEventListener('change',()=>{if(last)diagram(last.result,last.cfg);});
  navigate('guided');$('status').hidden=true;
 }catch(err){$('status').textContent='Não foi possível abrir a simulação: '+err.message;}

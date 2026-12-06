@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ilha Verde · Live Relate demo</title><link rel="stylesheet" href="style.css?v=9">
+</head>
+<body class="jury">
+<header class="jury-head"><div class="jury-frame"><a href="./">Ilha Verde</a><nav aria-label="Project"><a href="./" lang="pt-BR">Mapa completo</a><a href="guide.html">Setup and guide</a><a href="https://github.com/millennium42/ilha-verde">Source</a></nav></div></header>
+<main class="jury-frame">
+ <section class="jury-intro"><p class="kicker">RELATE BY NEO4J · LIVE DEMO</p>
+ <h1>Can the port get power without its main feeder?</h1>
+ <p>Close an alternate connection and see what the embedded Relate database finds. Then check what the power model can actually deliver.</p></section>
+ <p id="juryStatus" role="status">Starting Relate in this browser…</p>
+ <section class="jury-console" id="juryConsole" hidden aria-labelledby="caseName">
+  <nav class="jury-cases" aria-label="Demo steps">
+   <button type="button" data-case="path" aria-current="step">01 &nbsp; Restore a route</button>
+   <button type="button" data-case="power">02 &nbsp; Check the power limit</button>
+   <button type="button" data-case="energy">03 &nbsp; Check autonomy</button>
+  </nav>
+  <div class="jury-case">
+   <div><p class="kicker" id="caseIndex"></p><h2 id="caseName"></h2><p id="casePrompt"></p></div>
+   <button type="button" id="juryAction" class="primary"></button>
+  </div>
+  <div class="jury-results" aria-live="polite">
+   <article><p class="kicker">01 · RELATE DATABASE</p><h3 id="graphAnswer"></h3><ol id="graphRoute" aria-label="Returned route"></ol><p id="graphNote"></p></article>
+   <article><p class="kicker">02 · DISPATCH MODEL</p><h3 id="modelAnswer"></h3><p id="modelNote"></p><p id="sourceAnswer"></p></article>
+  </div>
+ </section>
+ <p class="jury-limit">Educational model, not an operating tool. Directed routes and fixed-priority dispatch are simulated; AC voltage, losses and protection are not.</p>
+</main>
+<script type="module" src="jury.js?v=9"></script>
+</body>
+</html>

@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#0b201f">
   <title>Ilha Verde · Microrrede simulada</title>
   <meta name="description" content="Simule uma falta de energia e descubra o que a microrrede pode manter ligado.">
-  <link rel="stylesheet" href="style.css?v=8">
+  <link rel="stylesheet" href="style.css?v=9">
 </head>
 <body class="map-app">
 <a class="skip" href="#network">Pular para o mapa</a>
@@ -16,6 +16,7 @@
     <button type="button" data-mode="guided" aria-current="true">Guia</button>
     <button type="button" data-mode="explore" aria-haspopup="dialog">Cenários</button>
     <button type="button" data-dialog="classDialog" aria-haspopup="dialog">Aula</button>
+    <a class="judge-link" href="jury.html" lang="en" aria-label="English judging demo">EN</a>
   </nav>
 </header>
 <main class="map-layout" id="laboratorio">
@@ -29,7 +30,7 @@
       <div class="zoom-controls"><button id="zoomOut" type="button" aria-label="Afastar zoom">−</button><button id="zoomIn" type="button" aria-label="Aproximar zoom">+</button><button id="fitMap" type="button">Ver tudo</button></div>
     </div>
     <svg id="network" role="group" tabindex="-1" aria-labelledby="svg-title"></svg>
-    <div class="map-key" aria-hidden="true"><span>Arraste o mapa, escolha um setor ou toque nas chaves das linhas.</span><span>SEM CONEXÃO REAL</span></div>
+    <div class="map-key" aria-hidden="true"><span>Escolha um setor para ver as cargas e operar as chaves de perto.</span><span>SEM CONEXÃO REAL</span></div>
   </div>
   <p id="switchAnnouncement" class="sr-only" role="status"></p>
   <p id="status" role="status">Carregando a simulação…</p>
@@ -143,6 +144,6 @@
   <div class="dialog-head"><div><p class="kicker">AJUSTES DA SIMULAÇÃO</p><h2 id="assetTitle"></h2></div><form method="dialog"><button type="submit" autofocus>Fechar</button></form></div>
   <div id="assetBody"></div>
 </dialog>
-<script type="module" src="app.js?v=8"></script>
+<script type="module" src="app.js?v=9"></script>
 </body>
 </html>

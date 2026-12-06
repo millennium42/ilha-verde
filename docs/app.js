@@ -14,11 +14,24 @@ const steps=[
  {tab:'Autonomia',load:'cold',title:'Quanto tempo a ilha aguenta?',text:'Compare a duração com 4 kWh e com 2 kWh, sem mudar a potência do inversor.',label:'AUTONOMIA DAS CARGAS CRÍTICAS'},
 ];
 const mobile=matchMedia('(max-width: 690px)');
-let zone=mobile.matches?'center':'all',view=null,drag=null;
+let zone='center',view=null,drag=null;
+function syncMapFocus(){
+ const svg=$('network'),[x,y,w,h]=view??area(zone,mobile.matches),overview=zone==='all'&&!view;
+ for(const target of svg.querySelectorAll('[data-cx]')){
+  const px=+target.dataset.cx,py=+target.dataset.cy;
+  const visible=(!target.classList.contains('center-jump')||overview)&&(!overview||target.classList.contains('district-jump'))&&px>=x+5&&py>=y+5&&px<=x+w-5&&py<=y+h-5;
+  if(!visible&&document.activeElement===target)svg.focus({preventScroll:true});
+  target.setAttribute('tabindex',visible?'0':'-1');
+  if(visible)target.removeAttribute('aria-hidden');else target.setAttribute('aria-hidden','true');
+ }
+}
+
 const world=()=>area('all',mobile.matches);
 function setView(){
  $('network').setAttribute('viewBox',(view??area(zone,mobile.matches)).join(' '));
  $('zone').value=zone;
+ $('network').classList.toggle('is-overview',zone==='all'&&!view);
+ syncMapFocus();
 }
 function go(zoneId){
  zone=zoneId;view=null;setView();
@@ -115,7 +128,7 @@ const feeder=branchFor;
 const lineLabels={...branchNames,...Object.fromEntries(Object.entries(feeder).map(([load,edge])=>[edge,`Ramal: ${names[load]}`]))};
 const switchY={small:{'health-feed':276,'civic-feed':366,'lab-branch':485,'health-tie':367,'tech-tie':484},wide:{'health-feed':212,'civic-feed':332,'lab-branch':452,'health-tie':332,'tech-tie':452}};
 function mapSwitch(line,x,y,open,small){
- const g=s('g',{class:`map-switch ${open?'is-open':'is-closed'}`,tabindex:0,role:'button','data-switch':line.id,
+ const g=s('g',{class:`map-switch ${open?'is-open':'is-closed'}`,tabindex:0,role:'button','data-switch':line.id,'data-cx':x,'data-cy':y,
   'aria-label':`${open?'Fechar':'Abrir'} chave: ${lineLabels[line.id]}`,'aria-description':open?'Chave aberta':'Chave fechada',transform:`translate(${x},${y})`});
  const size=small?20:22;
  const hover=s('title',{});hover.textContent=`${lineLabels[line.id]} · ${open?'Aberta':'Fechada'}`;g.append(hover);
@@ -232,12 +245,19 @@ function diagram(result,cfg,refocus=false){
  terrain(svg,small);
  const districts=atlas(small);
  const extra=new Map();
+ const centerTitle=s('g',{role:'button',class:'district-jump center-jump','data-cx':small?78:235,'data-cy':small?58:100,'aria-label':'Ir para Área central'});
+ const [cx,cy]=small?[78,58]:[235,100];
+ centerTitle.append(s('rect',{x:cx-54,y:cy-24,width:small?132:230,height:34,rx:6,class:'district-hit'}));
+ svgText(centerTitle,'ÁREA CENTRAL',cx-46,cy,'district-name','start');
+ centerTitle.addEventListener('click',()=>go('center'));
+ centerTitle.addEventListener('keydown',ev=>{if(ev.key==='Enter'||ev.key===' '){ev.preventDefault();go('center');}});
+ svg.append(centerTitle);
  for(const dist of districts){
   const [x,y,w,h]=dist.box;
   const region=s('g',{class:'district','aria-hidden':'true'});
   region.append(s('rect',{x:x+7,y:y+7,width:w-14,height:h-14,rx:25,class:'district-ground'}));
   region.append(s('rect',{x:x+18,y:y+18,width:w-36,height:h-36,rx:18,class:'district-contour'}));
-  const titleButton=s('g',{role:'button',tabindex:0,class:'district-jump','aria-label':`Ir para ${dist.name}`,'data-district':dist.id});
+  const titleButton=s('g',{role:'button',tabindex:0,class:'district-jump','aria-label':`Ir para ${dist.name}`,'data-district':dist.id,'data-cx':x+34,'data-cy':y+40});
   titleButton.append(s('rect',{x:x+22,y:y+23,width:small?240:295,height:27,rx:6,class:'district-hit'}));
   svgText(titleButton,dist.name.toUpperCase(),x+32,y+44,'district-name','start');
   titleButton.addEventListener('click',()=>go(dist.id));
@@ -288,6 +308,7 @@ function diagram(result,cfg,refocus=false){
   const usable=load||a.id==='bess'||a.id==='pv';
   const g=s('g',{class:(usable?'node load-node':'node')+(a.id===chosen?' selected':''),'data-asset':a.id});
   if(usable){
+  g.setAttribute('data-cx',x);g.setAttribute('data-cy',y);
   g.setAttribute('role','button');g.setAttribute('tabindex','0');
   g.setAttribute('aria-label',load?a.name:a.id==='bess'?'Ajustar capacidade da bateria':a.id==='pv'?'Ajustar geração solar':`Ramais da rede: ${a.name}`);
   if(load){
@@ -314,6 +335,8 @@ function diagram(result,cfg,refocus=false){
   if(refocus&&a.id===chosen)g.focus({preventScroll:true});
  }
  svg.append(...switches);
+ svg.append(centerTitle);
+ syncMapFocus();
  $('detailTitle').textContent=row.name;
  const manual=(cfg.disabledLoads??[]).includes(row.id);
  $('loadCommandState').textContent=manual?'Comando desligado':'Comando ligado';
@@ -335,8 +358,9 @@ function diagram(result,cfg,refocus=false){
  const list=e('ul',undefined,'route-list');
  for(const [key,label] of sources)if(row.routes[key])list.append(e('li',`${label}: ${row.routes[key].map(id=>names[id]).join(' → ')}${row.delivered[key]>0?' (forneceu potência)':' (sem fornecimento)'}`));
  const evidence=$('evidence');
- evidence.replaceChildren(e('h3',`${row.name} · ${reason[row.reason]}`),e('p',brief(row)),power,e('h3',list.children.length?'Caminhos consultados no Relate':'Nenhum caminho encontrado no Relate'));
+ evidence.replaceChildren(e('h3','1. Relate: existe um caminho?'),e('p',list.children.length?'O grafo retornou os caminhos abaixo, sem usar chaves abertas.':'Nenhum caminho encontrado no Relate.'));
  if(list.children.length)evidence.append(list);
+ evidence.append(e('h3','2. Simulador: houve fornecimento?'),e('p',`${row.name} · ${reason[row.reason]}. ${brief(row)}`),power);
 }
 function cue(node){
  if(!matchMedia('(prefers-reduced-motion: reduce)').matches)node.animate([{opacity:.45,transform:'translateY(5px)'},{opacity:1,transform:'none'}],{duration:190,easing:'cubic-bezier(.2,0,0,1)'});
@@ -380,7 +404,7 @@ function updateTime(){
  diagram(last.result,last.cfg);
 }
 function selectStep(n,focus=false){
- step=n;chosen=steps[n].load;if(focus)go('center');draw();cue($('story'));
+ step=n;chosen=steps[n].load;go('center');draw();cue($('story'));
  if(focus)$('stepTitle').focus({preventScroll:true});
 }
 function navigate(to,focus=false){

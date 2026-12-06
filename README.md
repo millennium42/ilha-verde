@@ -2,7 +2,7 @@
 
 Ilha Verde is an interactive, synthetic solar + battery microgrid demonstrator. It explains three superficially similar outage outcomes: no active electrical route, an inverter power limit, or an exhausted energy budget. It includes classroom exercises on graph reachability, inverter limits and battery autonomy.
 
-**[Live demo](https://millennium42.github.io/ilha-verde/) · [English judge guide](https://millennium42.github.io/ilha-verde/guide.html)**
+**[Live demo](https://millennium42.github.io/ilha-verde/) · [Live English judge demo](https://millennium42.github.io/ilha-verde/jury.html) · [English judge guide](https://millennium42.github.io/ilha-verde/guide.html)**
 
 ## Judge walkthrough (60 seconds)
 
@@ -56,3 +56,5 @@ Expected: 47 assets, 52 links, lab isolated and workshop reachable in the initia
 This is a teaching model, not a utility map, a dispatch controller, a protection tool or an operating procedure. No real infrastructure, site data, controls, AC voltage, line thermal limits, transients, losses, protection coordination or stability are modeled. PV is an assumed constant input; autonomy is resolved in 15-minute steps, up to 8 hours.
 
 Tools: Relate WASM and native Relate Python, browser JavaScript, HTML/CSS and SVG. OpenAI ChatGPT assisted substantially with design, code, documentation and tests. The project is separate from the enrollment project and reuses the same upstream vendored Relate runtime, not that application's logic. Review and extend this disclosure if more AI tools are used before submission.
+
+A suggested [90-second recording script](VIDEO-SCRIPT.md) is available for the Devpost video.

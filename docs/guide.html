@@ -1,0 +1,8 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Ilha Verde · Judge guide</title><link rel="stylesheet" href="style.css"></head><body><main class="frame">
+<header class="intro"><div><p class="kicker">RELATE BY NEO4J</p><h1>Judge guide</h1><p>How much island autonomy do you give up to reserve one more battery pack?</p></div></header>
+<section class="panel method"><h2>Three checks, one minute</h2><ol>
+<li><a href="./">Open the simulator</a> and keep <strong>Ramal isolado</strong> (isolated feeder). Two reserved packs leave 4 kWh. The critical loads last 2 h. Reserve three packs: they last 1 h.</li>
+<li>Click <strong>Laboratório</strong> (laboratory). The graph cannot find a path across the disconnected feeder, even though the load is small.</li>
+<li>Click <strong>Oficina</strong> (workshop). Relate finds a route, but the workshop needs 4 kW and the battery inverter is limited to 3 kW. Different cause, different evidence.</li></ol></section>
+<section class="panel method"><h2>Inspect the data</h2><p>Download the <a href="topology.rl" download>native Relate topology</a>. The browser recreates the same graph in Relate WASM, with no account or backend. This is a synthetic, discrete energy model, not an AC power-flow or switching tool.</p></section>
+</main></body></html>

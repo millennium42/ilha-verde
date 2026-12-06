@@ -12,7 +12,7 @@ RETURN s.id AS source,t.id AS load,[n IN nodes(p) | n.id] AS path"""
 
 def fixture():
     return json.loads(subprocess.check_output(
-        ["node","--input-type=module","-e","import {assets,lines} from './docs/grid.js'; console.log(JSON.stringify({assets,lines}))"],
+        ["node","--input-type=module","-e","import {assets,lines,baselineOpen} from './docs/grid.js'; console.log(JSON.stringify({assets,lines,baselineOpen}))"],
         cwd=ROOT,text=True))
 
 def verify():
@@ -24,9 +24,11 @@ def verify():
         assert edges == expected
         count = with_read.execute("MATCH (n:Asset) RETURN count(n) AS n").single()["n"]
         assert count == len(data["assets"])
-        routes = list(with_read.execute(QUERY,{"open":["utility","lab-branch"]}))
+        routes = list(with_read.execute(QUERY,{"open":["utility", "lab-branch", *data["baselineOpen"]]}))
         assert not any(r["source"]=="grid" or r["load"]=="lab" for r in routes)
         assert any(r["source"]=="bess" and r["load"]=="shop" for r in routes)
+        alternate = list(with_read.execute(QUERY, {"open":["utility", "lab-branch", "civic-feed"]}))
+        assert any(r["source"]=="bess" and r["load"]=="lab" and list(r["path"])==["bess","bus","health","civic","tech","lab"] for r in alternate)
         print(f"{count} assets · {len(edges)} links · isolation and connected-load cases verified")
     finally:
         with_read.close()

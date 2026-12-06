@@ -1,10 +1,10 @@
 import test from 'node:test';import assert from 'node:assert/strict';import {readFile} from 'node:fs/promises';
-import {createGridGraph} from '../docs/graph.js';import {scenarios} from '../docs/grid.js';import {simulate} from '../docs/sim.js';
+import {createGridGraph} from '../docs/graph.js';import {scenarios,baselineOpen,branchFor} from '../docs/grid.js';import {simulate} from '../docs/sim.js';
 const db=await createGridGraph(await readFile(new URL('../docs/vendor/relate_bg.wasm',import.meta.url)));
 const at=(r,id)=>r.rows.find(l=>l.id===id);
 test('Relate removes paths across the synthetic isolated feeder',()=>{
  assert.ok(db.routes(['utility']).some(r=>r.source==='bess'&&r.load==='lab'));
- assert.equal(db.routes(['utility','lab-branch']).some(r=>r.load==='lab'),false);
+ assert.equal(db.routes(['utility',...baselineOpen,'lab-branch']).some(r=>r.load==='lab'),false);
  assert.equal(db.routes(['utility']).some(r=>r.source==='grid'),false);
 });
 test('reachable 4 kW load is blocked by power, not connectivity',()=>{
@@ -57,7 +57,7 @@ test('isolated feeder has neither available source route nor delivered power',()
  assert.deepEqual(c.delivered,{pv:0,bess:0});
 });
 test('every local feeder can be opened independently in the Relate query',()=>{
- const branch={cold:'cold-branch',comms:'comms-branch',shop:'shop-branch',lab:'lab-branch'};
+ const branch=branchFor;
  for(const [id,line] of Object.entries(branch)){
   const r=simulate(db,{...scenarios.evening,openLines:[line]});
   assert.equal(at(r,id).reason,'topology');
@@ -66,7 +66,7 @@ test('every local feeder can be opened independently in the Relate query',()=>{
  }
 });
 test('manual load off keeps its route and saves energy',()=>{
- const cfg={...scenarios.evening,openLines:['lab-branch'],disabledLoads:['cold']};
+ const cfg={...scenarios.evening,openLines:[...baselineOpen,'lab-branch'],disabledLoads:['cold']};
  const r=simulate(db,cfg);
  assert.equal(at(r,'cold').reason,'manual');
  assert.ok(at(r,'cold').routes.bess);
@@ -82,4 +82,24 @@ test('pack count and time snapshots reflect the selected interval',()=>{
  assert.equal(r.snapshots[8].energyBefore,0);
  assert.equal(r.snapshots[8].rows.find(l=>l.id==='cold').reason,'energy');
  assert.equal(simulate(db,{...scenarios.isolated,packCount:0,reserve:0}).budget,0);
+});
+
+test('two interties restore the lab through a different path while its main feed stays open',()=>{
+ const cfg=scenarios.reroute;
+ const stage=n=>simulate(db,{...cfg,openLines:cfg.openLines.filter(x=>!n.includes(x))});
+ assert.equal(at(stage([]),'lab').reason,'topology');
+ assert.equal(at(stage(['health-tie']),'lab').reason,'topology');
+ const lab=at(stage(['health-tie','tech-tie']),'lab');
+ assert.equal(lab.reason,'served');
+ assert.deepEqual(lab.routes.bess,['bess','bus','health','civic','tech','lab']);
+ assert.equal(lab.delivered.bess+lab.delivered.pv,0.6);
+});
+test('an open equipment feeder blocks even the alternate network and a disabled device keeps its graph route',()=>{
+ const cfg={...scenarios.reroute,openLines:['lab-branch','civic-feed']};
+ const blocked=at(simulate(db,{...cfg,openLines:[...cfg.openLines,'lab-terminal']}),'lab');
+ assert.equal(blocked.reason,'topology');
+ const manual=at(simulate(db,{...cfg,disabledLoads:['lab']}),'lab');
+ assert.equal(manual.reason,'manual');
+ assert.ok(manual.routes.bess.includes('civic'));
+ assert.deepEqual(manual.delivered,{pv:0,bess:0});
 });

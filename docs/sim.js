@@ -1,15 +1,19 @@
-import {assets,kw} from './grid.js';
+import {assets,kw,baselineOpen} from './grid.js?v=6';
 const loads=assets.filter(a=>a.kind==='load').sort((a,b)=>a.priority-b.priority);
 export const STEP=0.25, HORIZON=8, PACKS=4, PACK_KWH=2;
 export function openConnections(cfg){
- return [...new Set(['utility',...(cfg.openLines??(cfg.labOpen?['lab-branch']:[]))])];
+ return [...new Set(['utility',...(cfg.openLines??([...baselineOpen,...(cfg.labOpen?['lab-branch']:[])]))])];
 }
 export function simulate(topology,cfg){
  const budget=Math.max(0,(cfg.packCount??PACKS)-cfg.reserve)*PACK_KWH;
  const raw=topology.routes(openConnections(cfg));
  const disabled=new Set(cfg.disabledLoads??[]);
- const paths=new Map(raw.filter(x=>x.source==='bess').map(x=>[x.load,x.path]));
- const solarPaths=new Map(raw.filter(x=>x.source==='pv').map(x=>[x.load,x.path]));
+ const paths=new Map(),solarPaths=new Map();
+ for(const {source,load,path} of raw){
+  const target=source==='bess'?paths:source==='pv'?solarPaths:null;
+  const prev=target?.get(load);
+  if(target&&(!prev||path.length<prev.length))target.set(load,path);
+ }
  let energy=budget;
  const rows=[],timeline=[],snapshots=[];
  for(let h=0;h<HORIZON;h+=STEP){

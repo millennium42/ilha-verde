@@ -15,11 +15,15 @@ The interactive map is the main screen. A bottom bar shows one guided decision a
 
 ## Explore directly on the map
 
-- **Connection / bus:** open or close any local feeder. The utility tie stays open by definition.
+- **Chaves (Switches):** open or close main feeders, directed interties or individual load branches. The bus and utility entry are informational; the utility tie stays open.
 - **Solar:** turn PV off/on or set a constant output. This is a simulated setpoint, not an actual dispatch.
 - **Battery:** install 0–8 packs of 2 kWh each and choose how many to reserve for swaps.
 - **Loads:** switch a device off without breaking its graph route, or open its feeder and inspect the missing route.
 - **Time slider:** inspect exact load states, remaining battery energy at the start of the interval, and source attribution in 15-minute steps. All settings affect the entire replay; this is not a time-stamped switching scheduler.
+
+### Restore a load over an alternate path
+
+Choose **Cenários → Resgate por outra rede**. Open **Chaves** and close **Saúde → Comunitária**, then **Comunitária → Setor Técnico**. The lab regains power through both networks while the primary technical feed stays open. The individual lab branch must remain closed. The diagram highlights the shortest available path per source when that source delivers power; the connections are directed routing options, not AC line flow.
 
 ## Run & inspect
 
@@ -37,7 +41,7 @@ python -m pip install relate-db==1.5.0
 python tools/store.py verify
 ```
 
-Expected: 9 assets, 8 links, lab isolated but workshop reachable in the documented preset. Run `python tools/store.py build` to regenerate the store from the same fixture. Requires Node and Python 3.9+ for this optional native check.
+Expected: 17 assets, 18 links, lab isolated and workshop reachable in the initial preset, with a verified alternative route through the health and community networks. Run `python tools/store.py build` to regenerate the store from the same fixture. Requires Node and Python 3.9+ for this optional native check.
 
 ## Scope and disclosure
 

@@ -1,5 +1,5 @@
 import init,{RelateDb} from './vendor/relate.js';
-import {assets,lines} from './grid.js';
+import {assets,lines} from './grid.js?v=6';
 export async function createGridGraph(wasm) {
  await init(wasm?{module_or_path:wasm}:undefined);
  const db=new RelateDb();

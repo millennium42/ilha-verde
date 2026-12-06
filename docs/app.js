@@ -1,25 +1,33 @@
-import {assets,lines,scenarios} from './grid.js';
-import {createGridGraph} from './graph.js';
-import {simulate,HORIZON,openConnections} from './sim.js?v=5';
+import {assets,lines,scenarios,branchFor,branchNames} from './grid.js?v=6';
+import {createGridGraph} from './graph.js?v=6';
+import {simulate,HORIZON,openConnections} from './sim.js?v=6';
 const $=id=>document.getElementById(id),fmt=n=>n.toLocaleString('pt-BR',{maximumFractionDigits:2});
 const e=(tag,t,cls)=>{const n=document.createElement(tag);if(t!==undefined)n.textContent=t;if(cls)n.className=cls;return n;};
 const s=(tag,attrs)=>{const n=document.createElementNS('http://www.w3.org/2000/svg',tag);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,v);return n;};
-const reason={served:'Ligada',topology:'Sem caminho',power:'Potência insuficiente',energy:'Energia insuficiente',reference:'Sem referência de rede',manual:'Desligada manualmente'};
+const reason={served:'Com energia',topology:'Sem caminho',power:'Potência insuficiente',energy:'Energia insuficiente',reference:'Sem referência de rede',manual:'Desligada manualmente'};
 const names=Object.fromEntries(assets.map(a=>[a.id,a.name]));
 const sources=[['pv','Solar'],['bess','Bateria']];
 const steps=[
- {tab:'Caminho',load:'lab',title:'Por que o laboratório apagou?',text:'O ramal vermelho está aberto. A energia não chega ao laboratório.',metric:'Sem caminho',label:'LABORATÓRIO',tip:'Ramal aberto'},
+ {tab:'Caminho',load:'lab',title:'Por que o laboratório apagou?',text:'A alimentação do Setor Técnico está aberta. A energia não chega ao laboratório.',metric:'Sem caminho',label:'LABORATÓRIO',tip:'Ramal aberto'},
  {tab:'Potência',load:'shop',title:'Por que a oficina não liga?',text:'Tem caminho. A refrigeração e as comunicações usam parte da potência antes da oficina.',label:'POTÊNCIA DISPONÍVEL PARA A OFICINA'},
  {tab:'Autonomia',load:'cold',title:'Quanto tempo a ilha aguenta?',text:'Reserve mais um pack para troca e veja quanto tempo a ilha perde.',label:'AUTONOMIA DAS CARGAS CRÍTICAS'},
 ];
 const mobile=matchMedia('(max-width: 690px)');
 const compact={
- grid:[60,47,'Rede externa'],pcc:[60,103,'Conexão'],bess:[59,188,'Bateria'],pv:[59,276,'Solar'],
- bus:[178,143,'Barramento'],cold:[293,143,'Refrigeração'],comms:[293,202,'Comunicações'],shop:[293,261,'Oficina'],lab:[293,320,'Laboratório'],
+ grid:[52,49,'Rede externa'],pcc:[171,49,'Entrada'],bus:[171,130,'Barramento'],
+ bess:[54,130,'Bateria'],pv:[54,208,'Solar'],
+ cold:[294,130,'Refrigeração'],comms:[294,188,'Comunicações'],shop:[294,246,'Oficina'],
+ health:[171,310,'Saúde'],clinic:[294,310,'Posto de saúde'],water:[294,365,'Bomba de água'],
+ civic:[171,425,'Comunitária'],shelter:[294,425,'Abrigo'],lights:[294,480,'Iluminação'],
+ tech:[171,543,'Setor Técnico'],lab:[294,543,'Laboratório'],sensors:[294,598,'Sensores'],
 };
 const wide={
- grid:[92,105,'Rede externa'],pcc:[274,105,'Conexão'],bus:[487,191,'Barramento'],bess:[160,212,'Bateria + inversor'],pv:[160,315,'Solar fotovoltaico'],
- cold:[758,92,'Refrigeração'],comms:[795,174,'Comunicações'],shop:[798,257,'Oficina'],lab:[756,339,'Laboratório'],
+ grid:[95,75,'Rede externa'],pcc:[299,75,'Entrada'],bus:[462,150,'Barramento'],
+ bess:[140,158,'Bateria + inversor'],pv:[140,252,'Solar fotovoltaico'],
+ cold:[719,70,'Refrigeração'],comms:[719,130,'Comunicações'],shop:[719,190,'Oficina'],
+ health:[460,272,'Rede Saúde'],clinic:[1006,252,'Posto de saúde'],water:[1006,310,'Bomba de água'],
+ civic:[460,392,'Rede Comunitária'],shelter:[1006,371,'Abrigo'],lights:[1006,429,'Iluminação'],
+ tech:[460,511,'Setor Técnico'],lab:[1006,491,'Laboratório'],sensors:[1006,549,'Sensores'],
 };
 const icons={
  grid:'M2 11h2l2-5 3 9 3-7h3',pcc:'M2 8h3m6 0h3M5 8l5-4m-5 4v.1m6 0v.1',bus:'M2 8h12M4 5v6m4-7v8m4-7v6',
@@ -28,7 +36,7 @@ const icons={
  shop:'M3 14l6-6m0 0 1-5 2 2 2-1-1 4-4 1',lab:'M6 2h4M7 2v5l-4 6h10L9 7V2M5 10h6',
 };
 function terrain(svg,small){
- const land=small?'M-10 101Q39 52 93 73T168 65Q223 26 282 77T371 111L389 331Q305 377 267 370T188 338Q128 337 87 345T-10 311Z':'M-18 121Q102 34 203 58T355 58Q418 22 508 57T676 61Q744 38 837 65T986 193L972 345Q868 401 769 373T590 371Q494 410 400 379T235 385Q84 432-19 323Z';
+ const land=small?'M-30 80Q60 41 122 76T240 71Q300 40 380 85L380 620Q294 653 208 629T32 655L-30 619Z':'M-30 120Q117 35 260 84T500 88Q680 30 803 72T1134 150L1145 573Q935 636 752 591T441 593Q270 628 92 553L-32 440Z';
  const map=s('g',{'aria-hidden':'true',class:'terrain'});
  for(const [width,cl] of [[47,'shore outer'],[27,'shore middle'],[10,'shore inner'],[1,'land']])map.append(s('path',{d:land,class:cl,'stroke-width':width}));
  const field=small?[[43,232,12],[105,316,18],[202,228,17],[303,73,20],[151,111,11]]:[[74,275,22],[264,306,27],[378,120,18],[591,283,25],[895,211,22],[675,124,16],[492,329,17]];
@@ -38,16 +46,17 @@ function terrain(svg,small){
  if(!small){
   svgText(map,'REDE EXTERNA',88,48,'map-zone');
   svgText(map,'GERAÇÃO LOCAL',161,167,'map-zone');
-  svgText(map,'CARGAS DA ILHA',777,44,'map-zone');
+  svgText(map,'CARGAS LOCAIS',720,26,'map-zone');
+  svgText(map,'REDES INTERLIGADAS',627,267,'map-zone');
  }
  svg.append(map);
 }
-const feeder={cold:'cold-branch',comms:'comms-branch',shop:'shop-branch',lab:'lab-branch'};
+const feeder=branchFor;
 let mode='guided',step=0,pack=2,chosen='lab',db,last,returnAsset=null;
 let tick=0;
 function preset(id){
  const cfg=scenarios[id];
- return {...cfg,id,packCount:4,openLines:cfg.labOpen?['lab-branch']:[],disabledLoads:[],load:({evening:'cold',isolated:'lab',daylight:'cold',noReference:'cold'})[id]};
+ return {...cfg,id,packCount:4,openLines:openConnections(cfg).filter(id=>id!=='utility'),disabledLoads:[],load:({evening:'cold',isolated:'lab',daylight:'cold',noReference:'cold',reroute:'lab'})[id]};
 }
 let free=preset('isolated');
 const stamp=n=>`${Math.floor(n/4)}:${String((n%4)*15).padStart(2,'0')}`;
@@ -60,15 +69,15 @@ function editFree(patch){
  Object.assign(free,patch,{custom:true});
  navigate('explore');
 }
-function branchPatch(load){
- const id=feeder[load],open=openConnections(last.cfg).filter(x=>x!=='utility');
+function switchPatch(id){
+ const open=openConnections(last.cfg).filter(x=>x!=='utility');
  return {openLines:open.includes(id)?open.filter(x=>x!==id):[...open,id]};
 }
 function assetModal(id){
- returnAsset=id;
+ returnAsset=id==='switches'?null:id;
  const dialog=$('assetDialog');
  const body=$('assetBody');
- $('assetTitle').textContent=['grid','pcc','bus'].includes(id)?'Ramais da rede':names[id];
+ $('assetTitle').textContent=id==='switches'?'Chaves da microrrede':names[id];
  body.replaceChildren();
  if(id==='bess'||id==='pv'){
   const current=last.cfg;
@@ -99,13 +108,25 @@ function assetModal(id){
   body.append(label,input,out,e('p',id==='bess'?'Cada pack reservado deixa de fornecer 2 kWh à microrrede.':'O valor fica fixo ao longo das oito horas simuladas.','muted'));
   if(id==='pv')body.append(toggle);
  } else {
-  body.append(e('p','A rede externa permanece isolada. Abra ou feche os quatro ramais locais sem alterar a configuração dos equipamentos.'));
-  for(const load of Object.keys(feeder)){
-   const open=()=>openConnections(last.cfg).includes(feeder[load]);
-   const b=e('button');b.type='button';
-   const render=()=>{b.textContent=`${open()?'Fechar':'Abrir'} ramal · ${names[load]}`;};
-   render();b.onclick=()=>{editFree(branchPatch(load));render();};body.append(b);
-  }
+  body.append(e('p','Aberta interrompe a passagem. Fechada permite a passagem, mas não garante energia. A rede externa fica isolada nesta simulação.'));
+  const controls=(title,entries)=>{
+   const box=e('details',undefined,'submenu switch-list'),summary=e('summary',title);box.append(summary);
+   for(const [edge,label] of entries){
+    const line=e('div',undefined,'switch-row'),text=e('div'),state=e('small');
+    const b=e('button');b.type='button';text.append(e('strong',label),state);
+    const render=()=>{
+     const open=openConnections(last.cfg).includes(edge);
+     state.textContent=open?'Chave aberta':'Chave fechada';
+     b.textContent=open?'Fechar':'Abrir';
+     b.setAttribute('aria-label',`${b.textContent} chave: ${label}`);
+    };
+    render();b.onclick=()=>{editFree(switchPatch(edge));render();};
+    line.append(text,b);box.append(line);
+   }
+   body.append(box);return box;
+  };
+  controls('Entre redes',Object.entries(branchNames)).open=true;
+  controls('Ramais das cargas',Object.entries(feeder).map(([load,edge])=>[edge,names[load]]));
  }
  dialog.showModal();
 }
@@ -116,7 +137,7 @@ function svgText(parent,t,x,y,cls,anchor='middle'){
 }
 function brief(row){
  if(row.reason==='manual')return 'Equipamento desligado por escolha. O ramal pode continuar conectado.';
- if(row.reason==='topology')return 'Uma conexão aberta interrompe o caminho até as fontes.';
+ if(row.reason==='topology')return 'Nenhuma rota está disponível até as fontes. Verifique o ramal da carga e as chaves entre redes.';
  if(row.reason==='power')return `Precisava de ${fmt(row.needBattery)} kW da bateria. Restavam ${fmt(row.batteryPowerLeft)} kW no inversor.`;
  if(row.reason==='reference')return 'Há caminho, mas falta a referência que mantém a ilha energizada.';
  if(row.reason==='energy')return `Precisava de ${fmt(row.needBattery/4)} kWh da bateria para estes 15 min. Restavam ${fmt(row.batteryEnergyLeft)} kWh.`;
@@ -134,7 +155,7 @@ function setLoad(id,refocus=false){
 }
 function diagram(result,cfg,refocus=false){
  const svg=$('network'),small=mobile.matches,title=s('title',{id:'svg-title'});
- svg.setAttribute('viewBox',small?'0 0 354 354':'0 0 940 410');
+ svg.setAttribute('viewBox',small?'0 0 354 630':'0 0 1120 592');
  title.textContent='Mapa elétrico simulado. Selecione uma carga para ver o fornecimento.';
  svg.replaceChildren(title);
  terrain(svg,small);
@@ -149,26 +170,36 @@ function diagram(result,cfg,refocus=false){
   const routes=sources.filter(([key])=>pathHas(row?.routes[key],line));
   const suppliers=routes.filter(([key])=>row.delivered[key]>0);
   const style=off?'open':suppliers.length===2?'supplied-both':suppliers.length===1?`supplied-${suppliers[0][0]}`:routes.length?'available':'';
-  const fraction=({'comms-branch':.60,'shop-branch':.52,'lab-branch':.42,solar:.37,battery:.57,main:.48})[line.id]??.53;
-  const mid=ax+Math.round((bx-ax)*fraction);
-  if(off&&line.id!=='utility'){
-   svg.append(s('polyline',{points:`${ax},${ay} ${mid},${ay} ${mid},${by}`,class:'wire'}));
-   svg.append(s('polyline',{points:`${mid},${by} ${bx},${by}`,class:'wire open'}));
-  }else svg.append(s('polyline',{points:`${ax},${ay} ${mid},${ay} ${mid},${by} ${bx},${by}`,class:'wire '+style}));
+  const fraction=({'health-feed':.25,'civic-feed':.32,'lab-branch':.39,'clinic-branch':.66,'water-branch':.64,'shelter-branch':.67,'lights-branch':.64,'lab-terminal':.66,'sensors-branch':.64,'comms-branch':.60,'shop-branch':.52,solar:.37,battery:.57,main:.48})[line.id]??.53;
+  const tie=['health-tie','tech-tie'].includes(line.id);
+  const sector=['health-feed','civic-feed','lab-branch'].includes(line.id);
+  // Offset the vertical feeders so parallel paths and alternate ties stay visible.
+  const offset=({'health-feed':-31,'civic-feed':-42,'lab-branch':-53})[line.id]??0;
+  const mid=ax+Math.round((bx-ax)*fraction)+(sector?offset:0);
+  const wireClass='wire '+style+(tie?' tie':'');
+  const poly=s('polyline',{points:`${ax},${ay} ${mid},${ay} ${mid},${by} ${bx},${by}`,class:wireClass,'data-edge':line.id});
+  svg.append(poly);
   if(off){
    if(line.id==='utility'){
-    if(small)svgText(svg,'ABERTO',ax+8,ay+31,'edge-tag','start');
+    if(small)svgText(svg,'ABERTO',(ax+bx)/2,by-15,'edge-tag');
     else svgText(svg,'ABERTO',(ax+bx)/2,by-12,'edge-tag');
+   }else if(tie){
+    svgText(svg,'×',ax+7,(ay+by)/2,'switch-mark','start');
+   }else if(sector){
+    svgText(svg,'×',mid-4,by-13,'switch-mark');
+   }else{
+    svgText(svg,'×',(mid+bx-(small?44:67))/2,by-8,'switch-mark');
    }
-   else svgText(svg,'ABERTO',(mid+bx-(small?44:67))/2,by-(small?25:10),'edge-tag');
   }
  }
  for(const wire of [...svg.querySelectorAll('.wire')].sort((a,b)=>Number(a.classList.length>1)-Number(b.classList.length>1)))svg.append(wire);
- for(const label of svg.querySelectorAll('.edge-tag'))svg.append(label);
+ for(const label of svg.querySelectorAll('.edge-tag,.switch-mark'))svg.append(label);
  for(const a of assets){
-  const [x,y,label]=point(a),load=a.kind==='load',w=small?(load?106:a.id==='bus'?81:100):load?158:148,h=load||a.id==='pv'||a.id==='bess'?48:38;
+  const [x,y,label]=point(a),load=a.kind==='load',w=small?(load?106:a.kind==='junction'?104:97):load?161:149,h=load||a.id==='pv'||a.id==='bess'?48:38;
   const state=current.rows.find(item=>item.id===a.id);
-  const g=s('g',{class:'node load-node'+(a.id===chosen?' selected':''),'data-asset':a.id});
+  const usable=load||a.id==='bess'||a.id==='pv';
+  const g=s('g',{class:(usable?'node load-node':'node')+(a.id===chosen?' selected':''),'data-asset':a.id});
+  if(usable){
   g.setAttribute('role','button');g.setAttribute('tabindex','0');
   g.setAttribute('aria-label',load?a.name:a.id==='bess'?'Ajustar packs de bateria':a.id==='pv'?'Ajustar geração solar':`Ramais da rede: ${a.name}`);
   if(load){
@@ -178,15 +209,16 @@ function diagram(result,cfg,refocus=false){
   const activate=()=>load?setLoad(a.id,true):assetModal(a.id);
   g.addEventListener('click',activate);
   g.addEventListener('keydown',ev=>{if(ev.key==='Enter'||ev.key===' '){ev.preventDefault();activate();}});
+  }
   g.append(s('rect',{x:x-w/2,y:y-h/2,width:w,height:h,rx:9}));
-  if(!small||(!load&&a.id!=='bus'&&a.id!=='grid')){
+  if(icons[a.id]&&((!small&&a.kind!=='junction')||(small&&(a.id==='bess'||a.id==='pv')))){
    const gIcon=s('g',{class:'map-icon',transform:`translate(${x-w/2+9} ${y-8})`,'aria-hidden':'true'});
    gIcon.append(s('path',{d:icons[a.id]}));g.append(gIcon);
   }
-  svgText(g,label,x+(small?(load||a.id==='bus'||a.id==='grid'?0:8):9),y+(load||a.id==='pv'||a.id==='bess'?-2:4),'node-name');
+  svgText(g,label,x+(small?(a.id==='bess'||a.id==='pv'?8:0):icons[a.id]&&a.kind!=='junction'?9:0),y+(load||a.id==='pv'||a.id==='bess'?-2:4),'node-name');
   if(state){
    const active=state.reason==='served';
-   svgText(g,active?'• Com energia':'× Sem energia',x+(small?0:9),y+13,active?'node-on':'node-off');
+   svgText(g,active?'• Com energia':'× Sem energia',x+(!small&&icons[a.id]?9:0),y+13,active?'node-on':'node-off');
   }
   if(a.id==='pv')svgText(g,`${fmt(cfg.solar)} kW`,x+(small?8:9),y+13,'node-on');
   if(a.id==='bess')svgText(g,`${(cfg.packCount??4)-cfg.reserve} packs na ilha`,x+(small?8:9),y+13,'node-on');
@@ -194,8 +226,17 @@ function diagram(result,cfg,refocus=false){
   if(refocus&&a.id===chosen)g.focus({preventScroll:true});
  }
  $('detailTitle').textContent=row.name;
- $('toggleLoad').textContent=(cfg.disabledLoads??[]).includes(row.id)?'Ligar equipamento':'Desligar equipamento';
- $('toggleBranch').textContent=open.has(feeder[row.id])?'Fechar ramal':'Abrir ramal';
+ const manual=(cfg.disabledLoads??[]).includes(row.id);
+ $('loadCommandState').textContent=manual?'Comando desligado':'Comando ligado';
+ $('toggleLoad').textContent=manual?'Ligar equipamento':'Desligar equipamento';
+ const edge=feeder[row.id];
+ $('feederState').textContent=open.has(edge)?'Chave aberta':'Chave fechada';
+ $('toggleBranch').textContent=open.has(edge)?'Fechar ramal':'Abrir ramal';
+ $('labFeedRow').hidden=row.id!=='lab';
+ if(row.id==='lab'){
+  $('labFeedState').textContent=open.has('lab-branch')?'Chave aberta':'Chave fechada';
+  $('toggleLabFeed').textContent=open.has('lab-branch')?'Fechar alimentação principal':'Abrir alimentação principal';
+ }
  $('assetLoadState').textContent=`${reason[row.reason]}: ${brief(row)}`;
  const r=$('route');r.replaceChildren(e('strong',`${row.name} · ${reason[row.reason]}`),e('p',brief(row)));
  const power=e('dl',undefined,'source-power');
@@ -276,7 +317,9 @@ try{
   const disabled=last.cfg.disabledLoads??[];
   editFree({disabledLoads:disabled.includes(chosen)?disabled.filter(x=>x!==chosen):[...disabled,chosen]});
  };
- $('toggleBranch').onclick=()=>editFree(branchPatch(chosen));
+ $('toggleBranch').onclick=()=>editFree(switchPatch(feeder[chosen]));
+ $('toggleLabFeed').onclick=()=>editFree(switchPatch('lab-branch'));
+ $('openSwitches').onclick=()=>assetModal('switches');
  for(const id of ['detailDialog','assetDialog'])$(id).addEventListener('close',()=>{
   if(returnAsset)$('network').querySelector(`[data-asset="${returnAsset}"]`)?.focus({preventScroll:true});
   returnAsset=null;

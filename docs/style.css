@@ -261,3 +261,8 @@ dialog p{font-size:.93rem;color:var(--muted)}
  .map-stage .switch-mark{font-size:12px}
  .map-tools .map-legend{padding-inline:8px}
 }
+@media(max-width:690px){
+ .map-dock{grid-template-columns:minmax(0,1fr)}
+ .map-dock .steps{flex-wrap:wrap}
+ .map-dock .impact{min-width:0;overflow-wrap:anywhere}
+}
